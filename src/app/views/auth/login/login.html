@@ -1,0 +1,22 @@
+<div class="login-container">
+  <div class="login-box">
+    <div class="logo">🍕 Family Fuzion POS</div>
+    <h2>Iniciar Sesión</h2>
+    
+    <div class="input-group">
+      <label>Nombre del Mesero</label>
+      <input type="text" [(ngModel)]="waiterName" placeholder="Ej: Juan" (keyup.enter)="onLogin()">
+    </div>
+    
+    <div class="input-group">
+      <label>Contraseña</label>
+      <input type="password" [(ngModel)]="pass" placeholder="****" (keyup.enter)="onLogin()">
+    </div>
+
+    <p class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+    <button class="login-btn" (click)="onLogin()" [disabled]="isLoading">
+      {{ isLoading ? 'Conectando...' : 'Ingresar al POS' }}
+    </button>
+  </div>
+</div>

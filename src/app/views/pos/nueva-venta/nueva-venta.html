@@ -1,0 +1,177 @@
+<div class="pos-workspace">
+  
+  <main class="active-orders-dashboard">
+    <div class="dashboard-header"><h2>Comandas en Curso</h2></div>
+
+    <ng-container *ngIf="activeOrders$ | async as orders">
+      <div class="orders-grid" *ngIf="orders.length > 0; else noOrders">
+        <div class="order-card" *ngFor="let order of orders">
+          
+          <div class="card-header" [ngClass]="order.type">
+            <h3>
+              <span *ngIf="order.type === 'local'">🍽️ {{ order.table }}</span>
+              <span *ngIf="order.type === 'llevar'">🛍️ Para Llevar</span>
+              <span *ngIf="order.type === 'delivery'">🛵 Delivery</span>
+            </h3>
+            <span class="client-name" *ngIf="order.clientName !== 'Varios'">{{ order.clientName }}</span>
+          </div>
+          
+          <div class="card-body">
+            <p style="font-size: 0.8rem; color: #888; margin-top: 0; margin-bottom: 8px;">Mesero: {{ order.waiter || 'Desconocido' }}</p>
+            <ul>
+              <li *ngFor="let item of order.items">
+                <span class="qty">{{ item.qty }}x</span> {{ item.name }} 
+                <span *ngIf="item.note" style="display:block; font-size: 0.8rem; color: #666;">- {{ item.note }}</span>
+              </li>
+            </ul>
+          </div>
+          
+          <div class="card-footer">
+            <div class="total-info"><strong>Total:</strong> <span>S/ {{ order.total | number:'1.2-2' }}</span></div>
+            <button class="pay-btn" (click)="openPaymentModal(order)">💵 Cobrar</button>
+          </div>
+          
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-template #noOrders>
+      <div class="empty-dashboard"><p>No hay comandas activas.</p><p>Presiona el botón <strong>+</strong> para crear un pedido.</p></div>
+    </ng-template>
+  </main>
+
+  <button class="fab-btn" (click)="openNewOrder()">
+    <span class="badge" *ngIf="cartItemCount > 0">{{ cartItemCount }}</span>+
+  </button>
+
+  <div class="overlay" *ngIf="isBottomSheetOpen" (click)="closeNewOrder()"></div>
+
+  <div class="bottom-sheet" [class.open]="isBottomSheetOpen">
+    <div class="sheet-header">
+      <h2>Crear Nuevo Pedido</h2>
+      <button class="close-btn" (click)="closeNewOrder()">Descartar ⬇</button>
+    </div>
+
+    <div class="sheet-body">
+      
+      <div class="config-section">
+        <div class="order-type-selector">
+          <button [class.active]="orderType === 'Mesa'" (click)="setOrderType('Mesa')">🍽️ Mesa</button>
+          <button [class.active]="orderType === 'Llevar'" (click)="setOrderType('Llevar')">🛍️ Llevar</button>
+          <button [class.active]="orderType === 'Delivery'" (click)="setOrderType('Delivery')">🛵 Delivery</button>
+        </div>
+        <div class="order-inputs">
+          <div class="input-group" *ngIf="orderType === 'Mesa'">
+            <label>N° Mesa:</label>
+            <input type="number" [(ngModel)]="tableNumber" placeholder="Ej: 5">
+          </div>
+          <div class="input-group">
+            <label>Cliente (Opcional):</label>
+            <input type="text" [(ngModel)]="clientName" placeholder="Ej: Juan Pérez">
+          </div>
+        </div>
+      </div>
+
+      <div class="cart-section" *ngIf="cart.length > 0">
+        <h3>Lista del Pedido</h3>
+        <div class="mini-cart-item" *ngFor="let item of cart">
+          <div class="info">
+            <strong>{{ item.name }}</strong> 
+            <small *ngIf="item.note" style="display:block; color:#888;">{{ item.note }}</small>
+          </div>
+          <div class="actions">
+            <button (click)="decreaseQuantity(item)">-</button>
+            <span>{{ item.qty }}</span>
+            <button (click)="increaseQuantity(item)">+</button>
+            <span class="price">S/ {{ item.price * item.qty | number:'1.2-2' }}</span>
+            <button class="delete" (click)="removeItem(item)">🗑️</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-section">
+        <div class="menu-header">
+          <h3>{{ selectedCategory ? selectedCategory.name : 'Catálogo de Productos' }}</h3>
+          <button class="back-btn" *ngIf="selectedCategory" (click)="backToCategories()">← Volver</button>
+        </div>
+        <div class="categories-grid" *ngIf="!selectedCategory">
+          <div class="cat-card" *ngFor="let cat of categories$ | async" (click)="selectCategory(cat)">
+            <h4>{{ cat.name }}</h4>
+          </div>
+        </div>
+        <div class="products-grid" *ngIf="selectedCategory">
+          <div class="product-card" *ngFor="let product of products$ | async" (click)="onProductClick(product)">
+            <h4>{{ product.name }}</h4>
+            <p class="price">S/ {{ product.price }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-footer">
+      <div class="total-display">Total: S/ {{ cartTotal | number:'1.2-2' }}</div>
+      <button class="send-btn" (click)="enviarComanda()">Enviar Comanda ➔</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" *ngIf="selectedOrderToPay">
+    <div class="payment-modal-box">
+      <div class="payment-header"><h3>Cobrar Pedido</h3><button class="close-btn" (click)="closePaymentModal()">X</button></div>
+      <div class="payment-body">
+        <div class="summary-box">
+          <h2>S/ {{ selectedOrderToPay.total | number:'1.2-2' }}</h2>
+          <p><span *ngIf="selectedOrderToPay.type === 'local'">{{ selectedOrderToPay.table }}</span><span *ngIf="selectedOrderToPay.type !== 'local'">{{ selectedOrderToPay.type }}</span></p>
+        </div>
+        <div class="input-group">
+          <label>Nombre del Cliente (Opcional):</label>
+          <input type="text" [(ngModel)]="paymentClientName" placeholder="Ej: Juan Pérez">
+        </div>
+        <div class="payment-methods-grid">
+          <button class="btn-efectivo" (click)="processPayment('Efectivo')">💵 Efectivo</button>
+          <button class="btn-yape" (click)="processPayment('Yape/Plin')">📱 Yape / Plin</button>
+          <button class="btn-tarjeta" (click)="processPayment('Tarjeta')">💳 Tarjeta</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" *ngIf="selectedProduct">
+    <div class="modal-box modal-large">
+      <div class="modal-header">
+        <div><h3 style="margin: 0; color: #333; font-size: 1.3rem;">{{ selectedProduct.name }}</h3><p style="margin: 5px 0 0 0; color: #4caf50; font-weight: bold;">S/ {{ selectedProduct.price }}</p></div>
+        <button class="close-btn" (click)="closeModal()">X</button>
+      </div>
+      <div class="modal-body custom-scrollbar">
+        
+        <div class="config-block" *ngIf="selectedProduct.variations?.length > 0">
+          <div class="variation-group" *ngFor="let variation of selectedProduct.variations; let i = index">
+            <h4>1. Selecciona {{ variation.name }}: <span class="required">*</span></h4>
+            <div class="options-grid">
+              <button class="option-btn" [class.selected]="modalSelectedVariationOption?.name === option.name" *ngFor="let option of variation.options" (click)="selectVariationForModal(option, variation, i)">
+                {{ option.name }} <span *ngIf="option.price > 0" class="extra-price">(+S/ {{ option.price }})</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="config-block">
+          <h4>2. Cremas / Salsas (Opcional):</h4>
+          <div class="creams-grid">
+            <button class="cream-btn" [class.selected]="modalSelectedCreams.includes(cream)" *ngFor="let cream of availableCreams" (click)="toggleCream(cream)">{{ cream }}</button>
+          </div>
+        </div>
+
+        <div class="config-block">
+          <h4>3. Notas Especiales:</h4>
+          <textarea class="comment-input" [(ngModel)]="modalComment" placeholder="Ej: Sin cebolla, bien tostado, con miel..." rows="2"></textarea>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeModal()">Cancelar</button>
+        <button class="btn-confirm" (click)="confirmAddToCart()">Agregar al Pedido ➔</button>
+      </div>
+    </div>
+  </div>
+
+</div>

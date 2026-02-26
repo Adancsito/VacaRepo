@@ -1,0 +1,25 @@
+<div class="layout-container">
+  <header class="navbar">
+    <div class="logo">🍕 Family Fuzion POS</div>
+    
+    <nav>
+      <a routerLink="/caja-rapida" routerLinkActive="active">Monitor de Caja</a>
+      <a routerLink="/turnos" routerLinkActive="active">Turnos</a>
+      
+      <a *ngIf="authService.isSupervisor()" routerLink="/admin" routerLinkActive="active" class="admin-link">
+        👑 Modo Dueño
+      </a>
+      
+      <div class="user-menu">
+        <span class="user-name" *ngIf="authService.currentUser$ | async as user">
+          👤 {{ user.name }} ({{ user.branchId }})
+        </span>
+        <button class="logout-btn" (click)="logout()">Salir</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="content-area">
+    <router-outlet></router-outlet> 
+  </main>
+</div>
