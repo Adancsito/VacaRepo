@@ -1,0 +1,209 @@
+<div class="maestro-container">
+  <div class="header-section">
+    <h2>🖨️ Centro de Impresión y Facturación</h2>
+    <p>Diseña tu ticket legal, personaliza los detalles y gestiona los puntos de impresión.</p>
+  </div>
+  
+  <div class="selector-section card">
+    <label>Seleccionar Sucursal a Configurar:</label>
+    <select [(ngModel)]="selectedBranchId" (change)="loadBranchSettings()" [disabled]="isLoading">
+      <option *ngFor="let branch of sucursales" [value]="branch.id">{{ branch.name || branch.id | uppercase }}</option>
+    </select>
+    <span class="loader" *ngIf="isLoading">⏳ Sincronizando con la nube...</span>
+  </div>
+
+  <div class="master-grid" *ngIf="!isLoading">
+    
+    <div class="design-column">
+      <div class="card general-card">
+        <div class="card-header">
+          <h3>📝 Datos Legales y Contacto</h3>
+        </div>
+        <div class="form-group">
+          <label>Nombre Comercial / Razón Social</label>
+          <input type="text" [(ngModel)]="printerConfig.name" placeholder="Ej: INVERSIONES PIZZA SAC">
+        </div>
+        <div class="grid-2-cols">
+          <div class="form-group">
+            <label>RUC</label>
+            <input type="text" [(ngModel)]="printerConfig.ruc" placeholder="Ej: 20123456789" maxlength="11">
+          </div>
+          <div class="form-group">
+            <label>Teléfono</label>
+            <input type="text" [(ngModel)]="printerConfig.phone" placeholder="Ej: 987 654 321">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Dirección del Local</label>
+          <input type="text" [(ngModel)]="printerConfig.address" placeholder="Ej: Av. Los Dominicos 456, Callao">
+        </div>
+
+        <div class="card-header" style="margin-top: 20px;">
+          <h3>✨ Marketing y Fidelización</h3>
+        </div>
+        <div class="form-group">
+          <label>Mensaje Final del Ticket</label>
+          <textarea [(ngModel)]="printerConfig.footerMessage" rows="2" placeholder="¡Gracias por tu preferencia!"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Link para el Código QR (Encuesta/Redes)</label>
+          <input type="text" [(ngModel)]="printerConfig.surveyUrl" placeholder="Ej: https://wa.me/51987654321">
+        </div>
+
+        <div class="card-header advanced-header" style="margin-top: 20px;">
+          <h3>⚙️ Diseño Avanzado del Ticket</h3>
+        </div>
+        <div class="advanced-settings-grid">
+          <div class="form-group">
+            <label>Carácter Divisor</label>
+            <select [(ngModel)]="printerConfig.advanced.dividerChar">
+              <option value="-">Guion (--------)</option>
+              <option value="=">Igual (========)</option>
+              <option value="*">Asterisco (********)</option>
+              <option value=".">Puntos (........)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Letra en Cocina</label>
+            <select [(ngModel)]="printerConfig.advanced.kitchenFontSize">
+              <option value="normal">Normal</option>
+              <option value="gigante">Gigante</option>
+            </select>
+          </div>
+          <div class="toggle-group-vertical">
+            <div class="toggle-row">
+              <label>Mostrar Hora:</label>
+              <label class="switch"><input type="checkbox" [(ngModel)]="printerConfig.advanced.showTime"><span class="slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <label>Mostrar Mesero:</label>
+              <label class="switch"><input type="checkbox" [(ngModel)]="printerConfig.advanced.showWaiter"><span class="slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <label>Mostrar Cliente:</label>
+              <label class="switch"><input type="checkbox" [(ngModel)]="printerConfig.advanced.showClient"><span class="slider"></span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-panel">
+        <h3 class="preview-title">👀 Previsualización Dinámica</h3>
+        <div class="thermal-ticket-wrapper">
+          <div class="thermal-paper">
+            
+            <div class="ticket-header">
+              <h2 class="t-name">{{ printerConfig.name || 'TU NEGOCIO' }}</h2>
+              <p class="t-info">
+                RUC: {{ printerConfig.ruc || '00000000000' }}<br>
+                {{ printerConfig.address || 'Dirección de tu local' }}<br>
+                Tel: {{ printerConfig.phone || '000 000 000' }}
+              </p>
+              <h1 class="t-title">BOLETA DE VENTA</h1>
+            </div>
+
+            <div class="t-divider">{{ previewDivider }}</div>
+            
+            <div class="ticket-meta">
+              <div *ngIf="printerConfig.advanced.showTime"><strong>Fecha:</strong> 24/02/2026 14:30:00</div>
+              <div *ngIf="printerConfig.advanced.showWaiter"><strong>Atiende:</strong> Juan Pérez</div>
+              <div *ngIf="printerConfig.advanced.showClient"><strong>Cliente:</strong> Varios</div>
+            </div>
+
+            <div class="t-divider">{{ previewDivider }}</div>
+
+            <div class="ticket-items">
+              <div class="item-header">
+                <span style="width: 30px;">CANT</span>
+                <span style="flex:1;">DESCRIPCIÓN</span>
+                <span style="width: 60px; text-align:right;">IMPORTE</span>
+              </div>
+              <div class="item-row">
+                <span style="width: 30px;">1</span>
+                <span style="flex:1;">Pizza Familiar Peperoni</span>
+                <span style="width: 60px; text-align:right;">S/ 45.00</span>
+              </div>
+            </div>
+
+            <div class="t-divider">{{ previewDivider }}</div>
+
+            <div class="ticket-total">
+              <span>TOTAL A PAGAR:</span>
+              <span>S/ 45.00</span>
+            </div>
+
+            <div class="t-divider">{{ previewDivider }}</div>
+
+            <div class="ticket-footer">
+              <div class="t-message">{{ printerConfig.footerMessage || '¡Gracias por su compra!' }}</div>
+              <div class="t-qr" *ngIf="printerConfig.surveyUrl">
+                <p>¡Escanea y déjanos tu opinión!</p>
+                <img [src]="qrImagePreview" alt="QR Preview">
+              </div>
+            </div>
+            
+          </div>
+          <div class="paper-cut"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="printers-container">
+      <div class="printers-toolbar">
+        <h3>📍 Nodos de Impresión (Centinela)</h3>
+        <div class="toolbar-actions">
+          <button class="btn-add btn-caja" (click)="addPrinter(true)">+ Añadir Caja</button>
+          <button class="btn-add btn-area" (click)="addPrinter(false)">+ Añadir Área (Cocina)</button>
+        </div>
+      </div>
+
+      <div class="empty-state" *ngIf="printerConfig.printers.length === 0">
+        No hay impresoras configuradas. Añade una Caja o un Área para empezar.
+      </div>
+
+      <div class="card printer-card" *ngFor="let printer of printerConfig.printers; let i = index" [class.is-caja]="printer.isCashier">
+        <div class="header-toggle">
+          <input type="text" class="printer-name-input" [(ngModel)]="printer.name" placeholder="Nombre (Ej: Barra 2)">
+          <div class="toggle-group">
+            <label class="switch">
+              <input type="checkbox" [(ngModel)]="printer.active">
+              <span class="slider"></span>
+            </label>
+            <button class="btn-delete" (click)="removePrinter(i)" title="Eliminar Impresora">🗑️</button>
+          </div>
+        </div>
+        
+        <p class="subtitle" *ngIf="printer.isCashier">Imprime el ticket completo (Arriba a la izquierda) con totales y QR.</p>
+        <p class="subtitle" *ngIf="!printer.isCashier">Ticket de comandos: Imprime solo lista de items con letras grandes.</p>
+
+        <div class="grid-2-cols">
+          <div class="form-group">
+            <label>Dirección IP (Red Local)</label>
+            <input type="text" [(ngModel)]="printer.ip" placeholder="192.168.1.xxx">
+          </div>
+          <div class="form-group">
+            <label>Ancho del Papel</label>
+            <select [(ngModel)]="printer.width">
+              <option [value]="80">80mm</option>
+              <option [value]="58">58mm</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" *ngIf="!printer.isCashier">
+          <label>Categorías que imprime (Separadas por coma)</label>
+          <input type="text" [(ngModel)]="printer.categories" placeholder="ej: comida, postre">
+          <small class="helper-text">El Centinela solo enviará a esta IP los productos de estas categorías.</small>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="actions">
+    <div class="msg-alert" *ngIf="saveMessage">{{ saveMessage }}</div>
+    <button class="btn-save" (click)="saveSettings()" [disabled]="isLoading">
+      💾 Guardar Configuración y Sincronizar
+    </button>
+  </div>
+</div>

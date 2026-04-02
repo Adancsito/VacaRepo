@@ -1,1 +1,124 @@
-/* You can add global styles to this file, and also import other style files */
+/* --- FUENTES --- */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;800&display=swap');
+
+
+
+/* --- VARIABLES DE TEMA (MODO CLARO POR DEFECTO) --- */
+:root {
+  --app-bg: #f4f4f5;          
+  --app-bg-card: #ffffff;     
+  --app-bg-hover: #fafafa;
+  --app-text-main: #111111;   
+  --app-text-muted: #666666;  
+  --app-border: #e4e4e7;      
+
+  /* COLORES DE MARCA */
+  --brand-primary: #fc82a1;   
+  --brand-primary-dark: #fc82a1;
+  --brand-secondary: #000000; 
+  --brand-danger: #ef4444;
+  --brand-success: #22c55e;
+
+  /* ESTRUCTURA */
+  --header-bg: #ffffff;
+  --sidebar-bg: #111111;      
+  --sidebar-text: #ffffff;
+  --sidebar-hover: #27272a;
+
+  --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+}
+.content-wrapper {
+  // Ajustamos el margen para que respete el nuevo alto dinámico del header
+  margin-top: calc(75px + env(safe-area-inset-top)); 
+  height: calc(100vh - (75px + env(safe-area-inset-top)));
+}
+/* --- TEMA OSCURO --- */
+[data-theme="dark"] {
+  --app-bg: #000000;          
+  --app-bg-card: #18181b;     
+  --app-bg-hover: #27272a;
+  --app-text-main: #fafafa;   
+  --app-text-muted: #a1a1aa;  
+  --app-border: #27272a;      
+
+  --brand-primary: #fc82a1;
+  --brand-primary-dark: #cc778d;
+  --brand-secondary: #ffffff; 
+
+  --header-bg: #18181b;
+  --sidebar-bg: #18181b;
+  --sidebar-text: #fafafa;
+  --sidebar-hover: #27272a;
+}
+
+/* --- RESET CORE & SAFE AREAS (ANDROID/iOS) --- */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden; /* Evita scrolls dobles molestos en móviles */
+  background-color: var(--app-bg);
+  color: var(--app-text-main);
+  font-family: 'Montserrat', sans-serif;
+  -webkit-tap-highlight-color: transparent; /* Quita el cuadro azul al tocar en Android */
+}
+
+/* 🔥 LA SOLUCIÓN AL DESCUADRE: 
+   Aplicamos los Safe Area Insets al componente raíz de Angular.
+   Esto empuja TODO tu contenido fuera del área del reloj y de los botones inferiores.
+*/
+app-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+
+  /* Padding dinámico para Notch, Reloj y Barra de Navegación */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Contenedor principal para tus vistas */
+.main-container {
+  flex: 1;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- PERSONALIZACIÓN DE SCROLLBARS --- */
+::-webkit-scrollbar { 
+  width: 6px; 
+  height: 6px; 
+}
+::-webkit-scrollbar-track { 
+  background: transparent; 
+}
+::-webkit-scrollbar-thumb { 
+  background-color: var(--brand-primary); 
+  border-radius: 10px; 
+}
+
+/* --- CLASES DE UTILIDAD GLOBALES --- */
+.text-muted { color: var(--app-text-muted) !important; }
+.bg-green { background: var(--brand-success) !important; color: white !important;}
+.bg-orange { background: var(--brand-primary) !important; color: white !important;}
+.bg-gray { background: var(--app-text-muted) !important; color: white !important;}
+
+/* Transición suave para cambio de tema */
+body {
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Ajuste para inputs en móviles */
+input, select, textarea {
+  font-family: inherit;
+  font-size: 16px; /* Evita el zoom automático de iOS/Android al enfocar */
+}

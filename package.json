@@ -1,12 +1,16 @@
 {
-  "name": "pizza-family-pos",
-  "version": "0.0.0",
+  "name": "vaca-congelada-pos",
+  "version": "1.0.0",
+  "main": "main.js",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "build:prod": "ng build --configuration production --base-href ./",
+    "electron:start": "npm run build:prod && electron .",
+    "electron:build": "npm run build:prod && electron-builder"
   },
   "prettier": {
     "printWidth": 100,
@@ -29,6 +33,14 @@
     "@angular/forms": "^20.2.0",
     "@angular/platform-browser": "^20.2.0",
     "@angular/router": "^20.2.0",
+    "@capacitor/android": "^8.3.0",
+    "@capacitor/app": "^8.1.0",
+    "@capacitor/cli": "^8.3.0",
+    "@capacitor/core": "^8.3.0",
+    "@capacitor/status-bar": "^8.0.1",
+    "capacitor-tcp-socket": "^7.1.0",
+    "firebase": "^11.10.0",
+    "firebase-admin": "^13.7.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"
@@ -37,7 +49,10 @@
     "@angular/build": "^20.2.1",
     "@angular/cli": "^20.2.1",
     "@angular/compiler-cli": "^20.2.0",
+    "@capacitor/assets": "^3.0.5",
     "@types/jasmine": "~5.1.0",
+    "electron": "^40.8.5",
+    "electron-builder": "^25.1.8",
     "jasmine-core": "~5.9.0",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.2.0",
@@ -45,5 +60,27 @@
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
     "typescript": "~5.9.2"
+  },
+  "build": {
+    "appId": "com.vaca.pos",
+    "productName": "Vaca Congelada POS",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "dist/vaca-congelada-pos/browser/**/*",
+      "main.js",
+      "config.html",
+      "serviceAccountKey.json",
+      "package.json"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/firebase-admin/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "src/assets/icon.png"
+    }
   }
 }

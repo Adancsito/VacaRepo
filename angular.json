@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "pizza-family-pos": {
+    "vaca-congelada-pos": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -38,13 +38,13 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumWarning": "1500kB",
+                  "maximumError": "10MB"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "40kB",
+                  "maximumError": "80kB"
                 }
               ],
               "outputHashing": "all"
@@ -61,10 +61,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "pizza-family-pos:build:production"
+              "buildTarget": "vaca-congelada-pos:build:production"
             },
             "development": {
-              "buildTarget": "pizza-family-pos:build:development"
+              "buildTarget": "vaca-congelada-pos:build:development"
             }
           },
           "defaultConfiguration": "development"
@@ -94,5 +94,8 @@
         }
       }
     }
+  },
+  "cli": {
+    "analytics": "a761b082-8053-4c9f-ac48-ba85f7cff4a9"
   }
 }

@@ -1,0 +1,105 @@
+<div id="dev-login" *ngIf="!isLoggedIn">
+  <h1>&lt;/DEV_ACCESS&gt;</h1>
+  <input type="password" [(ngModel)]="inputPin" (keyup.enter)="loginDev()" class="dark-input" placeholder="ACCESS KEY">
+  <button (click)="loginDev()" class="btn-main">ENTER SYSTEM</button>
+</div>
+
+<div id="main-interface" *ngIf="isLoggedIn">
+  <header class="hacker-header">
+      <h2 class="hacker-title">👁️ CENTINELA MAESTRO</h2>
+      <button (click)="loadSentinelLogs()" class="btn-outline">REFRESH LOGS</button>
+  </header>
+
+  <div class="filter-bar">
+      <input type="text" [(ngModel)]="filterUser" (keyup)="applyFilter()" class="dark-input" placeholder="Filtrar por Usuario...">
+      <select [(ngModel)]="filterType" (change)="applyFilter()" class="dark-input">
+          <option value="all">Todas las Acciones</option>
+          <option value="DANGER">🛑 ELIMINACIONES</option>
+          <option value="WARN">⚠️ EDICIONES SENSIBLES</option>
+          <option value="INFO">✅ MOVIMIENTOS NORMALES</option>
+      </select>
+  </div>
+
+  <div class="console-window" id="sentinel-logs">
+      <div *ngIf="logsLoading" class="log-message">> ACCESSING MAINFRAME...</div>
+      <div *ngIf="logsError" class="log-error" [innerHTML]="logsError"></div>
+      <div *ngIf="!logsLoading && filteredLogs.length === 0 && !logsError" class="log-message">> NO ACTIVITY DETECTED.</div>
+      
+      <div class="log-row" *ngFor="let log of filteredLogs">
+          <div class="log-time">{{ log.timestamp?.toDate() | date:'dd/MM HH:mm' }}</div>
+          <div class="log-user">[{{ log.user || 'System' }}]</div>
+          <div class="log-action" [ngClass]="'type-' + (log.severity || 'INFO')">{{ log.action }}</div>
+          
+          <div class="log-details-container">
+             <div class="log-details">{{ log.details }}</div>
+             
+             <details class="log-snapshot" *ngIf="log.snapshot">
+                <summary>> VIEW RAW DATA (PAYLOAD)</summary>
+                <pre>{{ log.snapshot | json }}</pre>
+             </details>
+          </div>
+      </div>
+  </div>
+
+  <h3 class="section-title">🛠️ TOOLKIT DE MANTENIMIENTO</h3>
+  <div class="tools-grid">
+      <button class="tool-btn" (click)="cleanZombieOrders()">
+          <span class="tool-icon">🧟</span>
+          <b>Limpiar Órdenes Zombie</b><br><small>Borra órdenes abiertas de hace +24h</small>
+      </button>
+      <button class="tool-btn" (click)="resetMasterPin()">
+          <span class="tool-icon">🔑</span>
+          <b>Resetear Seguridad</b><br><small>Restaura el PIN de Dueño a '1234'</small>
+      </button>
+      <button class="tool-btn" (click)="exportFullBackup()">
+          <span class="tool-icon">💾</span>
+          <b>Backup JSON Menú</b><br><small>Descarga BD completa (Raw)</small>
+      </button>
+      <button class="tool-btn" (click)="checkSystemHealth()">
+          <span class="tool-icon">💓</span>
+          <b>Salud del Sistema</b><br><small>Ping a Firebase & Latencia</small>
+      </button>
+  </div>
+
+  <h3 class="section-title">🧬 CLONACIÓN DE ESTRUCTURAS</h3>
+  <p class="subtitle">Copia masiva de Menú, Categorías y Extras de una sede a otra.</p>
+  
+  <div class="clone-zone">
+      <div class="select-group">
+          <label>ORIGEN (FUENTE)</label>
+          <select [(ngModel)]="cloneSource" class="dark-input">
+              <option value="" disabled selected>Seleccionar Sede</option>
+              <option *ngFor="let branch of branches" [value]="branch.id">{{ branch.name }}</option>
+          </select>
+      </div>
+      
+      <div class="arrow-icon">➜</div>
+
+      <div class="select-group">
+          <label>DESTINO (TARGET)</label>
+          <select [(ngModel)]="cloneTarget" class="dark-input">
+              <option value="" disabled selected>Seleccionar Sede</option>
+              <option *ngFor="let branch of branches" [value]="branch.id">{{ branch.name }}</option>
+          </select>
+      </div>
+
+      <button (click)="executeCloneSequence()" class="btn-action green">INICIAR CLONACIÓN</button>
+  </div>
+  <pre class="clone-console">{{ cloneOutput }}</pre>
+
+  <h3 class="section-title danger">🧨 ZONA DE PURGA (BORRADO MASIVO)</h3>
+  <p class="subtitle">Elimina TODO el menú de una sede. <b class="danger-text">IRREVERSIBLE.</b></p>
+  
+  <div class="clone-zone danger-zone">
+      <div class="select-group full-span">
+          <label>SEDE A LIMPIAR (VICTIM)</label>
+          <select [(ngModel)]="purgeTarget" class="dark-input danger-input">
+              <option value="" disabled selected>Seleccionar Sede</option>
+              <option *ngFor="let branch of branches" [value]="branch.id">{{ branch.name }}</option>
+          </select>
+      </div>
+
+      <button (click)="executeMenuPurge()" class="btn-action red">NUCLEAR WIPE 🗑️</button>
+  </div>
+  <pre class="clone-console danger-console">{{ purgeOutput }}</pre>
+</div>

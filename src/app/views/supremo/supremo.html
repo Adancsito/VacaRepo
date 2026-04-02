@@ -1,0 +1,90 @@
+<div class="supremo-container">
+  <header class="supremo-header">
+    <div class="brand-area">
+      <span class="icon">{{ brandIcon }}</span>
+      <div class="brand-text">
+        <h2>Panel <span class="highlight">Supremo</span></h2>
+        <p>Gerencia General • {{ userName }}</p>
+      </div>
+    </div>
+    
+    <div class="header-actions">
+      <button class="btn-refresh" (click)="recargarDatos()" [disabled]="isLoading">
+        🔄 Actualizar
+      </button>
+      <button class="btn-logout" (click)="cerrarSesion()">
+        🚪 Cerrar Sesión
+      </button>
+    </div>
+  </header>
+
+  <ng-container *ngIf="!isLoading">
+    
+    <div class="dashboard-content">
+      <section class="kpi-section">
+        <div class="kpi-card master-kpi">
+          <div class="kpi-icon">💰</div>
+          <div class="kpi-data">
+            <p>Ingresos Totales (Hoy)</p>
+            <h3>S/ {{ globalTotal | number:'1.2-2' }}</h3>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon">🧾</div>
+          <div class="kpi-data">
+            <p>Tickets Emitidos</p>
+            <h3>{{ totalOrdersCount }}</h3>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon">📈</div>
+          <div class="kpi-data">
+            <p>Ticket Promedio</p>
+            <h3>S/ {{ totalOrdersCount > 0 ? (globalTotal / totalOrdersCount) : 0 | number:'1.2-2' }}</h3>
+          </div>
+        </div>
+      </section>
+
+      <section class="ranking-section">
+        <div class="section-title">
+          <h2>🏆 Rendimiento por Sucursal (Hoy)</h2>
+          <p>Comparativa en tiempo real de ingresos por local.</p>
+        </div>
+
+        <div class="branch-grid">
+          <div class="branch-card" *ngFor="let stat of branchStats; let i = index">
+            <div class="card-header">
+              <div class="rank-badge" [ngClass]="{'gold': i === 0, 'silver': i === 1, 'bronze': i === 2}">
+                #{{ i + 1 }}
+              </div>
+              <h3 class="branch-name">{{ stat.name | uppercase }}</h3>
+            </div>
+            
+            <div class="card-body">
+              <div class="metric">
+                <span class="label">Ventas Totales</span>
+                <span class="value text-primary">S/ {{ stat.total | number:'1.2-2' }}</span>
+              </div>
+              <div class="metric">
+                <span class="label">Pedidos</span>
+                <span class="value">{{ stat.orderCount }}</span>
+              </div>
+            </div>
+
+            <div class="progress-container" *ngIf="globalTotal > 0">
+              <div class="progress-bar" [style.width.%]="(stat.total / globalTotal) * 100"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </ng-container>
+
+  <div class="global-loading-overlay" *ngIf="isLoading">
+    <div class="loader-spinner"></div>
+    <h2>Recopilando datos de todas las sucursales...</h2>
+  </div>
+</div>

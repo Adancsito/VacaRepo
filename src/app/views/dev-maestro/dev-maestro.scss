@@ -1,0 +1,111 @@
+/* Aislar estilos para no afectar el resto de la app */
+:host {
+  display: block;
+  background-color: #0f0f0f;
+  color: #00ff00;
+  font-family: 'Courier New', Courier, monospace;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+#dev-login {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+  background: #000; z-index: 9999;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+
+  h1 { color: #00ff00; font-size: 3rem; text-shadow: 0 0 10px #00ff00; margin-bottom: 2rem; }
+  .dark-input { text-align: center; font-size: 1.5rem; width: 250px; margin-bottom: 20px; padding: 10px; background: black; border: 1px solid #00ff00; color: #00ff00; outline: none; }
+  .btn-main { width: 250px; background: #00ff00; color: black; font-weight: bold; font-size: 1.2rem; padding: 10px; border: none; cursor: pointer; transition: 0.2s; &:hover{background: white; box-shadow: 0 0 15px #00ff00;} }
+}
+
+#main-interface { padding: 20px; max-width: 1200px; margin: 0 auto; }
+
+.hacker-header {
+  border-bottom: 2px solid #00ff00; padding-bottom: 15px;
+  display: flex; justify-content: space-between; align-items: center;
+  .hacker-title { margin: 0; text-shadow: 0 0 5px #00ff00; }
+  .btn-outline { background: none; border: 1px solid #00ff00; color: #00ff00; padding: 8px 15px; cursor: pointer; transition: 0.2s; font-family: inherit; font-weight: bold; &:hover{background: #00ff00; color: black;} }
+}
+
+.filter-bar {
+  margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;
+  .dark-input { background: black; border: 1px solid #333; color: #00ff00; padding: 10px; flex: 1; min-width: 200px; font-family: inherit; outline: none; &:focus{border-color:#00ff00;} }
+}
+
+/* ==========================================
+   CONSOLA DE LOGS Y SNAPSHOTS FORENSES
+   ========================================== */
+.console-window {
+  background: #050505; border: 1px solid #333; height: 50vh; overflow-y: auto; padding: 15px; margin-top: 20px; font-size: 0.85rem;
+  
+  .log-message { text-align: center; color: #666; padding: 20px; }
+  .log-error { text-align: center; color: #ff5252; padding: 20px; }
+  
+  .log-row {
+      border-bottom: 1px solid #1a1a1a; padding: 10px 0; 
+      display: grid; 
+      grid-template-columns: 120px 100px 140px 1fr; 
+      gap: 15px; color: #ccc; align-items: start;
+      
+      &:hover { background: rgba(0, 255, 0, 0.02); }
+      
+      .log-time { color: #888; }
+      .log-user { color: #00bcd4; font-weight: bold; }
+      .log-action { font-weight: bold; }
+      
+      .log-details-container {
+         display: flex; flex-direction: column; gap: 8px;
+         
+         .log-details { font-family: monospace; color: #aaa; line-height: 1.4; word-break: break-word; }
+         
+         /* Diseño del acordeón del JSON */
+         .log-snapshot {
+            background: #000; border: 1px dashed #333; padding: 5px 10px; border-radius: 4px;
+            summary { color: #00ff00; cursor: pointer; font-size: 0.75rem; font-weight: bold; margin-bottom: 5px; outline: none; }
+            summary:hover { color: white; }
+            pre { margin: 0; color: #00bcd4; font-size: 0.75rem; white-space: pre-wrap; word-break: break-all; }
+         }
+      }
+  }
+  .type-DANGER { color: #ff5252; } .type-WARN { color: #ffeb3b; } .type-INFO { color: #4caf50; }
+}
+
+.section-title { margin-top: 40px; border-bottom: 1px solid #333; padding-bottom: 10px; color: #00ff00; &.danger { color: #ff5252; } }
+.subtitle { color: #888; font-size: 0.9rem; margin-top: -5px; margin-bottom: 20px;}
+.danger-text { color: #ff5252; }
+
+.tools-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;
+  .tool-btn {
+      background: #0a0a0a; border: 1px solid #333; color: white; padding: 15px; cursor: pointer; text-align: left; transition: 0.2s; font-family: inherit;
+      &:hover { border-color: #00ff00; box-shadow: inset 0 0 10px rgba(0,255,0,0.1); }
+      .tool-icon { font-size: 1.5rem; display: block; margin-bottom: 8px; }
+      small { color: #666; }
+  }
+}
+
+.clone-zone {
+  border: 1px dashed #00ff00; background: #020a02; padding: 20px;
+  display: grid; grid-template-columns: 1fr 50px 1fr auto; gap: 15px; align-items: end;
+  
+  .select-group { display: flex; flex-direction: column; gap: 5px; label { font-size: 0.8rem; color: #00ff00; } .dark-input { background: black; border: 1px solid #00ff00; color: #00ff00; padding: 12px; font-family: inherit; outline: none;} }
+  .arrow-icon { text-align: center; font-size: 1.5rem; padding-bottom: 10px; }
+  .full-span { grid-column: span 3; }
+  
+  .btn-action { font-weight: bold; border: none; padding: 0 20px; height: 42px; cursor: pointer; transition: 0.2s; font-family: inherit; color: black; &.green { background: #00ff00; &:hover{background:white;} } &.red { background: #ff5252; &:hover{background:white;} } }
+
+  &.danger-zone { border-color: #ff5252; background: #0a0202; .select-group label { color: #ff5252; } .danger-input { border-color: #ff5252; color: #ff5252; } }
+}
+
+.clone-console {
+  background: black; color: #00ff00; padding: 15px; margin-top: 10px; font-size: 0.85rem; border: 1px solid #333; min-height: 80px; white-space: pre-wrap; font-family: inherit;
+  &.danger-console { color: #ff5252; border-color: #ff5252; }
+}
+
+@media (max-width: 768px) {
+  .clone-zone { grid-template-columns: 1fr; .arrow-icon { display: none; } .full-span { grid-column: 1; } }
+  .console-window .log-row { 
+    grid-template-columns: 1fr; gap: 5px; border-bottom: 1px dashed #333; padding-bottom: 15px; 
+    .log-details-container { padding-left: 10px; border-left: 2px solid #333; margin-top: 5px; }
+  }
+}

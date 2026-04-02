@@ -1,31 +1,325 @@
-.layout-container {
+.app-container {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  /* 🔥 FIX: Colchón extra de 15px sumado a la barra de Android */
+  padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
+  box-sizing: border-box;
+  overflow: hidden;
+  background-color: var(--app-bg);
 }
 
-.navbar {
+/* HEADER FIJO CON EFECTO AUTO-HIDE */
+.main-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 75px;
+  z-index: 1000;
+  box-sizing: border-box;
   display: flex;
   justify-content: space-between;
-  padding: 1rem 2rem;
-  background-color: #333;
-  color: white;
+  align-items: center;
+  padding: 0 2rem;
+  background-color: var(--header-bg);
+  color: var(--app-text-main);
+  box-shadow: var(--shadow-sm);
+  border-bottom: 1px solid var(--app-border);
 
-  a {
-    color: white;
-    text-decoration: none;
-    margin-left: 1rem;
-    
-    &.active {
-      font-weight: bold;
-      color: #ff9800; // Un naranja pizzero
+  /* Animación de deslizamiento profesional */
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &.header-hidden {
+    transform: translateY(-100%);
+  }
+
+  .brand-area {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+
+    .brand-icon {
+      font-size: 2rem;
+    }
+
+    .brand-text {
+      margin: 0;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--app-text-main);
+
+      .highlight {
+        color: var(--brand-primary);
+      }
+    }
+  }
+
+  .main-nav {
+    display: flex;
+    gap: 0.5rem;
+    background-color: var(--app-bg);
+    padding: 0.4rem;
+    border-radius: 12px;
+    border: 1px solid var(--app-border);
+
+    .nav-link {
+      text-decoration: none;
+      color: var(--app-text-muted);
+      font-weight: 600;
+      padding: 0.5rem 1.2rem;
+      border-radius: 8px;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.95rem;
+
+      &:hover {
+        color: var(--brand-primary);
+        background-color: var(--app-bg-hover);
+      }
+
+      &.active {
+        background-color: var(--brand-primary);
+        color: white;
+      }
+
+      &.admin-link {
+        color: var(--brand-secondary);
+
+        &:hover {
+          color: var(--brand-primary);
+        }
+      }
+    }
+  }
+
+  .user-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    .theme-toggle-btn {
+      background: var(--app-bg);
+      border: 1px solid var(--app-border);
+      color: var(--app-text-main);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.2rem;
+      transition: 0.2s;
+
+      &:hover {
+        background-color: var(--app-border);
+      }
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding-left: 1rem;
+      border-left: 2px solid var(--app-border);
+
+      .user-info {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+
+        .waiter-name {
+          font-weight: 700;
+          font-size: 0.95rem;
+        }
+
+        .waiter-role {
+          font-size: 0.7rem;
+          margin-top: 2px;
+        }
+      }
+
+      .btn-logout {
+        background-color: var(--app-bg-hover);
+        color: var(--brand-danger);
+        border: 1px solid var(--app-border);
+        padding: 0.5rem 0.8rem;
+        border-radius: 8px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+
+        &:hover {
+          background-color: var(--brand-danger);
+          color: white;
+          border-color: var(--brand-danger);
+        }
+      }
     }
   }
 }
 
-.content-area {
-  flex: 1;
-  padding: 1rem;
-  background-color: #f4f4f4;
-  overflow-y: auto; // Para que haga scroll si el menú es muy largo
+.badge {
+  padding: 0.25rem 0.6rem;
+  border-radius: 20px;
+  font-weight: bold;
+  color: white;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* CONTENIDO DE LA APP */
+.content-wrapper {
+  position: relative; 
+  margin-top: 75px;
+  /* 🔥 FIX: Le restamos los 15px extras a la altura también */
+  height: calc(100vh - 75px - env(safe-area-inset-bottom) - 15px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+/* 📱 RESPONSIVE MÓVIL DEL HEADER 📱 */
+@media (max-width: 900px) {
+  .main-header {
+    padding: 0 1rem;
+    padding-top: env(safe-area-inset-top);
+    height: calc(65px + env(safe-area-inset-top));
+
+    .brand-area .brand-text {
+      font-size: 1.2rem;
+    }
+
+    .main-nav {
+      padding: 0.2rem;
+
+      .nav-link {
+        padding: 0.5rem;
+
+        .text {
+          display: none;
+        }
+
+        .icon {
+          font-size: 1.3rem;
+          margin: 0;
+        }
+      }
+    }
+
+    .user-actions {
+      gap: 0.5rem;
+
+      .user-profile {
+        padding-left: 0.5rem;
+        gap: 0.5rem;
+
+        .user-info {
+          display: none;
+        }
+
+        .btn-logout span.text {
+          display: none;
+        }
+
+        .btn-logout {
+          padding: 0.5rem;
+        }
+      }
+    }
+  }
+
+  .content-wrapper {
+    margin-top: calc(65px + env(safe-area-inset-top));
+    /* 🔥 FIX MÓVIL: Le restamos los 15px extras para garantizar el área de scroll */
+    height: calc(100vh - (65px + env(safe-area-inset-top)) - env(safe-area-inset-bottom) - 15px);
+  }
+}
+/* MODAL DE CIERRE DE SESIÓN */
+.logout-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.logout-modal-box {
+  background: var(--app-bg-card);
+  border: 1px solid var(--app-border);
+  padding: 2rem;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 350px;
+  text-align: center;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  animation: modalSlideUp 0.3s ease-out;
+
+  .modal-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+  }
+
+  h3 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.4rem;
+    color: var(--app-text-main);
+  }
+
+  p {
+    color: var(--app-text-muted);
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+  }
+
+  .modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+
+    button {
+      padding: 0.8rem;
+      border-radius: 10px;
+      font-weight: bold;
+      cursor: pointer;
+      border: 1px solid var(--app-border);
+      transition: 0.2s;
+    }
+
+    .btn-cancel {
+      background: var(--app-bg);
+      color: var(--app-text-main);
+      &:hover {
+        background: var(--app-bg-hover);
+      }
+    }
+
+    .btn-confirm-red {
+      background: #f44336; // 🔥 Color Rojo
+      color: white;
+      border: none;
+      &:hover {
+        background: #d32f2f;
+        transform: translateY(-2px);
+      }
+    }
+  }
+}
+
+@keyframes modalSlideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }

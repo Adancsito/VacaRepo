@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title> Centinela - Configuración</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #1e1e2d;
+      color: #ffffff;
+      margin: 0; padding: 20px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; box-sizing: border-box;
+    }
+    .card {
+      background: #2b2b40; padding: 30px; border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: 100%; max-width: 400px; border: 1px solid #3f3f5a;
+    }
+    h2 { margin-top: 0; color: #ff9800; text-align: center; }
+    .status-badge {
+      display: block; text-align: center; padding: 8px; border-radius: 6px; margin-bottom: 20px; font-weight: bold;
+      background: #4caf5020; color: #4caf50; border: 1px solid #4caf50;
+    }
+    .status-badge.disconnected { background: #f4433620; color: #f44336; border-color: #f44336; }
+    
+    .form-group { margin-bottom: 20px; }
+    label { display: block; margin-bottom: 8px; font-size: 0.9rem; color: #aaa; }
+    input, select {
+      width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #3f3f5a;
+      background: #1e1e2d; color: white; font-size: 1rem; box-sizing: border-box; outline: none;
+    }
+    input:focus, select:focus { border-color: #ff9800; }
+    
+    button {
+      width: 100%; padding: 14px; background: #ff9800; color: white; border: none;
+      border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: 0.2s;
+    }
+    button:hover { background: #e68a00; transform: translateY(-2px); }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>📡 Servidor de Impresión</h2>
+    <div id="statusBadge" class="status-badge disconnected">🛑 Esperando Configuración</div>
+
+    <div class="form-group">
+      <label>ID de la Sucursal (Firebase):</label>
+      <input type="text" id="branchId" placeholder="Ej: sucursal_centro">
+    </div>
+
+    <div class="form-group">
+      <label>Impresora Térmica:</label>
+      <select id="printerSelect">
+        <option value="">Cargando impresoras...</option>
+      </select>
+    </div>
+
+    <button id="saveBtn">Guardar y Conectar</button>
+  </div>
+
+  <script>
+    // Usamos el IPC de Electron para comunicarnos con main.js
+    const { ipcRenderer } = require('electron');
+
+    const branchInput = document.getElementById('branchId');
+    const printerSelect = document.getElementById('printerSelect');
+    const saveBtn = document.getElementById('saveBtn');
+    const statusBadge = document.getElementById('statusBadge');
+
+    // 1. Al cargar, pedimos los datos guardados y las impresoras
+    ipcRenderer.send('get-initial-data');
+
+    // 2. Recibimos los datos de main.js
+    ipcRenderer.on('initial-data-reply', (event, data) => {
+      // Llenamos la lista de impresoras reales instaladas en Windows
+      printerSelect.innerHTML = '';
+      data.printers.forEach(p => {
+        const option = document.createElement('option');
+        option.value = p.name;
+        option.text = p.name;
+        printerSelect.appendChild(option);
+      });
+
+      // Si ya había configuración, la ponemos
+      if (data.config.branchId) {
+        branchInput.value = data.config.branchId;
+        statusBadge.className = 'status-badge';
+        statusBadge.innerText = '✅ Conectado y Escuchando';
+      }
+      
+      if (data.config.printerName) {
+        printerSelect.value = data.config.printerName;
+      }
+    });
+
+    // 3. Al darle "Guardar"
+    saveBtn.addEventListener('click', () => {
+      const branchId = branchInput.value.trim();
+      const printerName = printerSelect.value;
+
+      if (!branchId || !printerName) {
+        alert("Llena todos los campos.");
+        return;
+      }
+
+      saveBtn.innerText = "Guardando...";
+      // Le mandamos la info a main.js para que la guarde y arranque Firebase
+      ipcRenderer.send('save-config', { branchId, printerName });
+    });
+
+    ipcRenderer.on('config-saved', () => {
+      saveBtn.innerText = "Guardar y Conectar";
+      statusBadge.className = 'status-badge';
+      statusBadge.innerText = '✅ Conectado y Escuchando';
+      alert("Configuración guardada con éxito. El centinela está activo.");
+    });
+  </script>
+</body>
+</html>

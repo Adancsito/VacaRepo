@@ -1,0 +1,147 @@
+<ng-container *ngIf="!isLoading">
+  <div class="turnos-workspace">
+    
+    <div class="turno-panel">
+      
+      <div class="shift-card open-shift-card" *ngIf="!activeShift">
+        <div class="shift-header bg-primary">
+          <h2>☀️ Apertura de Caja</h2>
+          <p>Configura el monto inicial para comenzar a cobrar.</p>
+        </div>
+        <div class="shift-body">
+          <div class="input-group">
+            <label>Efectivo Físico Inicial (Base) S/</label>
+            <input type="number" [(ngModel)]="startingCash" min="0" placeholder="Ej: 150.00" class="massive-input">
+          </div>
+          <button class="btn-main-massive" (click)="openShift()">Abrir Turno ➔</button>
+        </div>
+      </div>
+
+      <div class="shift-card close-shift-card" *ngIf="activeShift">
+        <div class="shift-header bg-danger">
+          <h2>🌙 Arqueo y Cierre de Caja</h2>
+          <p>Verifica las ventas e ingresa el efectivo real.</p>
+        </div>
+        
+        <div class="shift-body">
+          <div class="info-grid">
+            <div class="info-box">
+              <span class="label">Abierto por:</span>
+              <strong class="value">{{ activeShift.openedBy }}</strong>
+            </div>
+            <div class="info-box">
+              <span class="label">Apertura:</span>
+              <strong class="value">{{ activeShift.openedAt.toDate() | date:'shortTime' }}</strong>
+            </div>
+            <div class="info-box highlight">
+              <span class="label">Base Inicial:</span>
+              <strong class="value text-primary">S/ {{ activeShift.startingCash | number:'1.2-2' }}</strong>
+            </div>
+          </div>
+
+          <hr class="dashed-divider">
+
+          <div class="sales-summary-container">
+            <h3>Ventas Registradas en Sistema</h3>
+            <div class="summary-cards">
+              <div class="s-card digital">
+                <span class="s-icon">📱</span>
+                <div class="s-data">
+                  <span>Yape / Plin</span>
+                  <strong>S/ {{ totalYape | number:'1.2-2' }}</strong>
+                </div>
+              </div>
+              <div class="s-card card-pay">
+                <span class="s-icon">💳</span>
+                <div class="s-data">
+                  <span>Tarjetas</span>
+                  <strong>S/ {{ totalTarjeta | number:'1.2-2' }}</strong>
+                </div>
+              </div>
+              <div class="s-card cash-pay">
+                <span class="s-icon">💵</span>
+                <div class="s-data">
+                  <span>Efectivo</span>
+                  <strong>S/ {{ totalEfectivo | number:'1.2-2' }}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="arqueo-section">
+            <div class="expected-box">
+              <h3>Dinero Esperado en Gaveta</h3>
+              <p>Base (S/ {{ activeShift.startingCash }}) + Ventas en Efectivo (S/ {{ totalEfectivo }})</p>
+              <h2 class="expected-total">S/ {{ expectedCash | number:'1.2-2' }}</h2>
+            </div>
+            
+            <div class="input-group text-center">
+              <label>¿Cuánto dinero físico tienes realmente en la gaveta?</label>
+              <input type="number" [(ngModel)]="actualCash" placeholder="0.00" class="massive-input center-text">
+            </div>
+
+            <div class="difference-alert" [ngClass]="{'positive': cashDifference === 0, 'warning': cashDifference > 0, 'negative': cashDifference < 0}" *ngIf="actualCash > 0">
+              <span *ngIf="cashDifference === 0">✅ Cuadre Perfecto. El efectivo coincide.</span>
+              <span *ngIf="cashDifference > 0">⚠️ Sobrante: Tienes S/ {{ cashDifference | number:'1.2-2' }} demás.</span>
+              <span *ngIf="cashDifference < 0">🚨 Faltante: Te faltan S/ {{ cashDifference * -1 | number:'1.2-2' }}.</span>
+            </div>
+
+            <div class="input-group">
+              <label>Notas / Justificación del Cuadre (Opcional):</label>
+              <textarea [(ngModel)]="closeNotes" placeholder="Ej: Faltan 5 soles por pago de taxi, retirados por dueño..." rows="2"></textarea>
+            </div>
+
+            <div class="action-buttons-row">
+              <button class="btn-print-massive" (click)="printPreArqueo()">🖨️ Imprimir Pre-Arqueo</button>
+              <button class="btn-danger-massive" (click)="closeShift()">Cerrar Caja y Guardar Arqueo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="history-panel" *ngIf="isSupervisor">
+      <div class="panel-header">
+        <h2>📜 Historial de Arqueos</h2>
+        <p>Registro de turnos cerrados (Visible solo para administradores)</p>
+      </div>
+      
+      <div class="table-responsive">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Fecha Cierre</th>
+              <th>Cajero</th>
+              <th>Físico (Real)</th>
+              <th>Sistema (Esperado)</th>
+              <th>Diferencia</th>
+              <th>Digital (Yape/Tarj)</th>
+              <th style="text-align: center;">Acción</th> </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let shift of shiftHistory$ | async">
+              <td>{{ shift.closedAt?.toDate() | date:'dd/MM/yy h:mm a' }}</td>
+              <td><strong>{{ shift.openedBy }}</strong></td>
+              <td class="text-primary font-bold">S/ {{ shift.actualCash | number:'1.2-2' }}</td>
+              <td>S/ {{ shift.expectedCash | number:'1.2-2' }}</td>
+              <td>
+                <span class="badge-diff" [ngClass]="{'bg-green': shift.difference >= 0, 'bg-red': shift.difference < 0}">
+                  {{ shift.difference > 0 ? '+' : '' }}S/ {{ shift.difference | number:'1.2-2' }}
+                </span>
+              </td>
+              <td class="text-muted">S/ {{ (shift.salesYape + shift.salesTarjeta) | number:'1.2-2' }}</td>
+              <td style="text-align: center;">
+                <button class="btn-print-sm" (click)="printHistoricalShift(shift)" title="Imprimir Ticket">🖨️</button> </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</ng-container>
+
+<div class="global-loading-overlay" *ngIf="isLoading">
+  <div class="loader-spinner"></div>
+  <h2>Calculando Arqueo...</h2>
+  <p>Obteniendo transacciones del turno</p>
+</div>

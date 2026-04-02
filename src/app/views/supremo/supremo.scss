@@ -1,0 +1,278 @@
+/* Variables y Tema base oscuro/ejecutivo */
+$bg-color: var(--app-bg, #0f172a);
+$bg-card: var(--app-bg-card, #1e293b);
+$border-color: var(--app-border, #334155);
+$text-main: var(--app-text-main, #f8fafc);
+$text-muted: var(--app-text-muted, #94a3b8);
+$primary: var(--brand-primary, #ff9800);
+$danger: var(--brand-danger, #ef4444);
+
+.supremo-container {
+  min-height: 100vh;
+  background-color: $bg-color;
+  color: $text-main;
+  font-family: 'Segoe UI', Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+/* CABECERA */
+.supremo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem 2rem;
+  background-color: $bg-card;
+  border-bottom: 1px solid $border-color;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+
+  .brand-area {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    .icon {
+      font-size: 2.5rem;
+    }
+
+    .brand-text {
+      h2 {
+        margin: 0;
+        font-size: 1.8rem;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        .highlight { color: $primary; }
+      }
+      p {
+        margin: 2px 0 0 0;
+        font-size: 0.9rem;
+        color: $text-muted;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 1rem;
+
+    button {
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid $border-color;
+      background-color: transparent;
+      color: $text-main;
+
+      &:hover:not(:disabled) {
+        transform: translateY(-2px);
+      }
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      &.btn-refresh {
+        background-color: rgba($primary, 0.1);
+        border-color: rgba($primary, 0.3);
+        color: $primary;
+        &:hover { background-color: rgba($primary, 0.2); }
+      }
+
+      &.btn-logout {
+        &:hover { background-color: $danger; color: white; border-color: $danger; }
+      }
+    }
+  }
+}
+
+/* CONTENIDO PRINCIPAL */
+.dashboard-content {
+  flex: 1;
+  padding: 2rem;
+  overflow-y: auto;
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* SECCIÓN KPIs GLOBALES */
+.kpi-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 3rem;
+
+  .kpi-card {
+    background-color: $bg-card;
+    border: 1px solid $border-color;
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+
+    .kpi-icon {
+      font-size: 3rem;
+      background: rgba(255,255,255,0.05);
+      width: 70px;
+      height: 70px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 16px;
+    }
+
+    .kpi-data {
+      p { margin: 0; color: $text-muted; font-size: 0.95rem; font-weight: 600; text-transform: uppercase; }
+      h3 { margin: 5px 0 0 0; font-size: 2.2rem; font-weight: 900; }
+    }
+
+    &.master-kpi {
+      background: linear-gradient(135deg, rgba($primary, 0.1) 0%, rgba($bg-card, 1) 100%);
+      border-color: rgba($primary, 0.4);
+      .kpi-icon { background: rgba($primary, 0.2); }
+      .kpi-data h3 { color: $primary; }
+    }
+  }
+}
+
+/* SECCIÓN RANKING DE SUCURSALES */
+.ranking-section {
+  .section-title {
+    margin-bottom: 1.5rem;
+    h2 { margin: 0; font-size: 1.5rem; color: $text-main; }
+    p { margin: 5px 0 0 0; color: $text-muted; font-size: 0.95rem; }
+  }
+
+  .branch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .branch-card {
+    background-color: $bg-card;
+    border: 1px solid $border-color;
+    border-radius: 16px;
+    padding: 1.5rem;
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+
+    &:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      border-color: rgba($primary, 0.5);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+
+      .rank-badge {
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 900;
+        font-size: 1.1rem;
+        background-color: #334155;
+        color: white;
+
+        &.gold { background-color: #fbbf24; color: #78350f; box-shadow: 0 0 10px rgba(#fbbf24, 0.5); }
+        &.silver { background-color: #94a3b8; color: #0f172a; }
+        &.bronze { background-color: #b45309; color: white; }
+      }
+
+      .branch-name {
+        margin: 0;
+        font-size: 1.3rem;
+        font-weight: 700;
+      }
+    }
+
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+
+      .metric {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+
+        .label { color: $text-muted; font-size: 0.95rem; font-weight: 600; }
+        .value { font-size: 1.4rem; font-weight: 800; }
+        .text-primary { color: $primary; font-size: 1.6rem; }
+      }
+    }
+
+    .progress-container {
+      width: 100%;
+      height: 6px;
+      background-color: rgba(0,0,0,0.2);
+      border-radius: 3px;
+      overflow: hidden;
+
+      .progress-bar {
+        height: 100%;
+        background-color: $primary;
+        border-radius: 3px;
+        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+    }
+  }
+}
+
+/* LOADER (Reutilizado) */
+.global-loading-overlay {
+  position: fixed;
+  top: 0; left: 0; width: 100vw; height: 100vh;
+  background-color: rgba($bg-color, 0.9);
+  z-index: 9999;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  backdrop-filter: blur(5px);
+  
+  h2 { margin-top: 20px; color: $text-main; font-weight: 500; font-size: 1.2rem; }
+  
+  .loader-spinner {
+    width: 60px; height: 60px;
+    border: 5px solid rgba($primary, 0.2);
+    border-top-color: $primary;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .supremo-header {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: flex-start;
+    padding: 1rem;
+  }
+  
+  .dashboard-content {
+    padding: 1rem;
+  }
+
+  .kpi-section .kpi-card {
+    padding: 1rem;
+    .kpi-icon { width: 50px; height: 50px; font-size: 2rem; }
+    .kpi-data h3 { font-size: 1.8rem; }
+  }
+}

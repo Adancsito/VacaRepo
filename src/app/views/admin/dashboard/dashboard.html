@@ -1,1 +1,461 @@
-<p>dashboard works!</p>
+<div class="admin-container">
+
+    <div class="mobile-header">
+        <button class="hamburger-btn" (click)="toggleSidebar()">☰</button>
+        <span class="mobile-title">Control Maestro</span>
+    </div>
+
+    <div class="sidebar-overlay" *ngIf="isSidebarOpen" (click)="toggleSidebar()"></div>
+
+    <aside class="sidebar" [class.open]="isSidebarOpen">
+        <div class="brand">Control Maestro</div>
+        <nav>
+            <button [class.active]="activeTab === 'dashboard'" (click)="setTab('dashboard')">📊 Dashboard</button>
+            <button [class.active]="activeTab === 'categories'" (click)="setTab('categories')">📁 Categorías</button>
+            <button [class.active]="activeTab === 'products'" (click)="setTab('products')">🍔 Menú y Precios</button>
+            <button [class.active]="activeTab === 'extras'" (click)="setTab('extras')">🧂 Extras y Salsas</button>
+            <button [class.active]="activeTab === 'staff'" (click)="setTab('staff')">👥 Personal</button>
+            <button [class.active]="activeTab === 'settings'" (click)="setTab('settings')">⚙️ Configuración</button>
+        </nav>
+    </aside>
+
+    <main class="content custom-scrollbar">
+
+        <ng-container *ngIf="activeTab === 'dashboard'">
+            <div class="header-actions">
+                <h2>Resumen de Ventas</h2>
+                <div class="filters">
+                    <input type="date" [(ngModel)]="startDate" (change)="loadData()">
+                    <span>hasta</span>
+                    <input type="date" [(ngModel)]="endDate" (change)="loadData()">
+                    <button class="btn-main" (click)="exportToExcel()">⬇ Exportar Excel</button>
+                </div>
+            </div>
+
+            <div class="kpi-grid" *ngIf="!isLoading">
+                <div class="kpi-card green">
+                    <h3>Ventas Totales</h3>
+                    <p>S/ {{ totalSales | number:'1.2-2' }}</p>
+                </div>
+                <div class="kpi-card">
+                    <h3>Órdenes</h3>
+                    <p>{{ totalOrders }}</p>
+                </div>
+                <div class="kpi-card">
+                    <h3>Efectivo</h3>
+                    <p>S/ {{ totalEfectivo | number:'1.2-2' }}</p>
+                </div>
+                <div class="kpi-card blue">
+                    <h3>Yape/Plin</h3>
+                    <p>S/ {{ totalYape | number:'1.2-2' }}</p>
+                </div>
+                <div class="kpi-card purple">
+                    <h3>Tarjeta</h3>
+                    <p>S/ {{ totalTarjeta | number:'1.2-2' }}</p>
+                </div>
+            </div>
+
+            <div class="charts-grid" *ngIf="!isLoading && totalOrders > 0">
+                <div class="chart-box">
+                    <h3>Métodos de Pago</h3><canvas #paymentChart></canvas>
+                </div>
+                <div class="chart-box">
+                    <h3>Tipos de Pedido</h3><canvas #typeChart></canvas>
+                </div>
+            </div>
+            <div *ngIf="isLoading" class="loading-state">Calculando métricas...</div>
+        </ng-container>
+
+        <ng-container *ngIf="activeTab === 'categories'">
+            <div class="header-actions">
+                <h2>Categorías del Menú</h2><button class="btn-main" (click)="openCategoryModal()">+ Nueva
+                    Categoría</button>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let cat of categories">
+                            <td>{{ cat.name }}</td>
+                            <td><button class="btn-edit" (click)="openCategoryModal(cat)">✏️</button><button
+                                    class="btn-delete" (click)="deleteCategory(cat.id)">🗑️</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </ng-container>
+
+        <ng-container *ngIf="activeTab === 'products'">
+            <div class="header-actions">
+                <h2>Gestión de Productos</h2>
+                <div class="filters">
+                    <input type="text" [(ngModel)]="searchQuery" placeholder="Buscar producto...">
+                    <select [(ngModel)]="filterCategory">
+                        <option value="">Todas las categorías</option>
+                        <option *ngFor="let cat of categories" [value]="cat.name">{{ cat.name }}</option>
+                    </select>
+                    <button class="btn-main" (click)="openProductModal()">+ Nuevo Producto</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Categoría</th>
+                            <th>Precio Base</th>
+                            <th>Variaciones</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let prod of filteredProducts">
+                            <td>{{ prod.name }}</td>
+                            <td>{{ prod.category }}</td>
+                            <td>S/ {{ prod.price | number:'1.2-2' }}</td>
+                            <td><span class="badge" *ngIf="prod.variations?.length > 0">{{ prod.variations.length }}
+                                    Grupos</span></td>
+                            <td><button class="btn-edit" (click)="openProductModal(prod)">✏️</button><button
+                                    class="btn-delete" (click)="deleteProduct(prod.id)">🗑️</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </ng-container>
+
+        <ng-container *ngIf="activeTab === 'extras'">
+            <div class="header-actions">
+                <h2>Extras, Salsas y Adicionales</h2><button class="btn-main" (click)="openExtraModal()">+ Nuevo
+                    Extra</button>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Tipo</th>
+                            <th>Precio</th>
+                            <th>Aplica a</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let extra of extras">
+                            <td>{{ extra.name }}</td>
+                            <td><span class="badge">{{ extra._collection.replace('extras_', '') }}</span></td>
+                            <td>S/ {{ extra.price | number:'1.2-2' }}</td>
+                            <td>{{ extra.targetCategories?.join(', ') || 'Todas' }}</td>
+                            <td><button class="btn-edit" (click)="openExtraModal(extra)">✏️</button><button
+                                    class="btn-delete" (click)="deleteExtra(extra)">🗑️</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </ng-container>
+
+        <ng-container *ngIf="activeTab === 'staff'">
+            <div class="header-actions">
+                <h2>Personal y Accesos</h2><button class="btn-main" (click)="openStaffModal()">+ Nuevo Usuario</button>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Rol</th>
+                            <th>Contraseña (PIN)</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let person of staff">
+                            <td>{{ person.name }}</td>
+                            <td><span class="badge" [ngClass]="person.role">{{ person.role | uppercase }}</span></td>
+                            <td>{{ person.pass }}</td>
+                            <td><button class="btn-edit" (click)="openStaffModal(person)">✏️</button><button
+                                    class="btn-delete" (click)="deleteStaff(person.id)">🗑️</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </ng-container>
+
+        <ng-container *ngIf="activeTab === 'settings'">
+            <div class="header-actions">
+                <h2>Configuración de la Sede</h2>
+            </div>
+
+            <div class="settings-grid">
+                
+                <div class="settings-card">
+                    <h3>🏢 Ajustes Generales</h3>
+                    <div class="input-group">
+                        <label>Cantidad Total de Mesas</label>
+                        <input type="number" [(ngModel)]="branchSettings.tableCount" placeholder="Ej: 15">
+                    </div>
+                    <button class="btn-main" style="width: 100%; margin-top: 1rem;" (click)="saveSettings()">💾 Guardar
+                        Mesas</button>
+                </div>
+
+                <div class="settings-card" style="border-left: 5px solid #E91E63;">
+                    <h3 style="color: #E91E63; margin-top: 0;">🛵 Integración DeliFlash</h3>
+                    
+                    <div class="input-group" style="margin-bottom: 15px;">
+                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                            <input type="checkbox" [(ngModel)]="branchSettings.deliFlashEnabled" (change)="saveSettings()" style="width: 20px; height: 20px;">
+                            <strong>Activar Pestaña DeliFlash en POS</strong>
+                        </label>
+                        <small class="text-muted" style="display: block; margin-top: 5px; margin-left: 30px;">
+                            Muestra la pestaña de recepción de pedidos online en la pantalla de los cajeros/meseros.
+                        </small>
+                    </div>
+
+                    <div style="border-top: 1px solid #eee; padding-top: 15px;">
+                        <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 10px;">
+                            Sube todo el catálogo actual (categorías, productos y extras) a la app de los clientes.
+                        </p>
+                        <button class="btn-main" style="width: 100%; background: #E91E63;" (click)="sincronizarMenuConWeb()" [disabled]="isSyncing">
+                            {{ isSyncing ? 'Subiendo...' : '☁️ Sincronizar Menú con App' }}
+                        </button>
+                    </div>
+                </div>
+
+                <div class="input-group"
+                    style="background: rgba(76, 175, 80, 0.1); padding: 15px; border-radius: 8px; border: 1px solid rgba(76, 175, 80, 0.3); grid-column: 1 / -1;">
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin: 0;">
+                        <input type="checkbox" [(ngModel)]="isLocalPrintServer" (change)="togglePrintServer()"
+                            style="width: 20px; height: 20px;">
+                        <strong style="color: #4caf50; font-size: 1.1rem;">ESTE EQUIPO ES EL SERVIDOR DE
+                            IMPRESIÓN</strong>
+                    </label>
+                    <p class="text-muted" style="margin-top: 5px; margin-left: 30px;">
+                        Solo activa esto en la PC principal de la caja. Si lo activas en múltiples computadoras, los
+                        tickets se duplicarán o fallarán.
+                    </p>
+                </div>
+
+                <div class="settings-card" style="grid-column: 1 / -1;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 10px;">
+                        <h3 style="margin: 0;">🖨️ Enrutamiento de Impresoras (Red Local)</h3>
+                        <button class="btn-main" (click)="openPrinterModal()">+ Añadir Impresora</button>
+                    </div>
+                    <p class="text-muted" style="margin-bottom: 1rem;">Configura a qué IP se envía cada parte del pedido
+                        de forma automática.</p>
+
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Dirección IP</th>
+                                    <th>Tipo</th>
+                                    <th>Categorías que Imprime</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let printer of branchSettings.printers">
+                                    <td><strong>{{ printer.name }}</strong></td>
+                                    <td>{{ printer.ip }}</td>
+                                    <td>
+                                        <span class="badge green" *ngIf="printer.isMain">Principal (Pre-cuentas y
+                                            Cobros)</span>
+                                        <span class="badge" *ngIf="!printer.isMain">Secundaria (Solo Comandas)</span>
+                                    </td>
+                                    <td style="font-size: 0.85rem; color: #666;">
+                                        {{ printer.categories?.length > 0 ? printer.categories.join(', ') : 'Todas' }}
+                                    </td>
+                                    <td>
+                                        <button class="btn-edit" (click)="openPrinterModal(printer)">✏️</button>
+                                        <button class="btn-delete" (click)="deletePrinter(printer.id)">🗑️</button>
+                                    </td>
+                                </tr>
+                                <tr *ngIf="!branchSettings.printers || branchSettings.printers.length === 0">
+                                    <td colspan="5" style="text-align: center; color: #888;">No hay impresoras
+                                        configuradas. Los pedidos se enviarán a Firebase.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </ng-container>
+
+    </main>
+
+    <div class="modal-overlay" *ngIf="showCategoryModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>{{ editingCategory.id ? 'Editar' : 'Nueva' }} Categoría</h3><button class="close-btn"
+                    (click)="showCategoryModal = false">X</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group"><label>Nombre de Categoría</label><input type="text"
+                        [(ngModel)]="editingCategory.name" placeholder="Ej: Pizzas"></div>
+            </div>
+            <div class="modal-footer"><button class="btn-cancel"
+                    (click)="showCategoryModal = false">Cancelar</button><button class="btn-confirm"
+                    (click)="saveCategory()">Guardar</button></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" *ngIf="showProductModal">
+        <div class="modal-box modal-large">
+            <div class="modal-header">
+                <h3>{{ editingProduct.id ? 'Editar' : 'Nuevo' }} Producto</h3><button class="close-btn"
+                    (click)="showProductModal = false">X</button>
+            </div>
+            <div class="modal-body custom-scrollbar">
+                <div class="input-group"><label>Nombre del Producto *</label><input type="text"
+                        [(ngModel)]="editingProduct.name"></div>
+                <div class="input-row">
+                    <div class="input-group"><label>Categoría *</label><select [(ngModel)]="editingProduct.category">
+                            <option *ngFor="let cat of categories" [value]="cat.name">{{ cat.name }}</option>
+                        </select></div>
+                    <div class="input-group"><label>Precio Base *</label><input type="number"
+                            [(ngModel)]="editingProduct.price"></div>
+                </div>
+                <div class="input-group"><label>Cantidad de Sabores a Elegir</label><input type="number"
+                        [(ngModel)]="editingProduct.flavorCount"><small>Si es un helado de 2 bolas, pon "2".</small>
+                </div>
+                <div class="variations-section">
+                    <div class="section-header">
+                        <h4>Variaciones Obligatorias (Ej: Tamaños)</h4><button class="btn-outline"
+                            (click)="addVariationGroup()">+ Añadir Grupo</button>
+                    </div>
+                    <div class="variation-group-card"
+                        *ngFor="let group of editingProduct.variations; let gIndex = index">
+                        <div class="group-header"><input type="text" [(ngModel)]="group.name"
+                                placeholder="Nombre del Grupo (Ej: Tamaño)"><button class="btn-delete"
+                                (click)="removeVariationGroup(gIndex)">🗑️</button></div>
+                        <div class="options-list">
+                            <div class="option-row" *ngFor="let option of group.options; let oIndex = index"><input
+                                    type="text" [(ngModel)]="option.name" placeholder="Opción (Ej: Familiar)"><input
+                                    type="number" [(ngModel)]="option.price"
+                                    placeholder="Precio Extra (Opcional)"><button class="btn-delete-sm"
+                                    (click)="removeVariationOption(gIndex, oIndex)">x</button></div><button
+                                class="btn-text" (click)="addVariationOption(gIndex)">+ Añadir Opción</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn-cancel"
+                    (click)="showProductModal = false">Cancelar</button><button class="btn-confirm"
+                    (click)="saveProduct()">Guardar Producto</button></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" *ngIf="showExtraModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>{{ editingExtra.id ? 'Editar' : 'Nuevo' }} Extra</h3><button class="close-btn"
+                    (click)="showExtraModal = false">X</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group"><label>Nombre</label><input type="text" [(ngModel)]="editingExtra.name"
+                        placeholder="Ej: Salsa Golf / Chispas / Fresa"></div>
+                <div class="input-row">
+                    <div class="input-group"><label>Tipo</label><select [(ngModel)]="editingExtra.type">
+                            <option value="crema">Crema / Salsa (Gratis)</option>
+                            <option value="adicional">Adicional / Extra (Cobra)</option>
+                            <option value="topping">Topping Dulce</option>
+                            <option value="sabor">Sabor (Para Helados/Jugos)</option>
+                        </select></div>
+                    <div class="input-group"><label>Precio (S/)</label><input type="number"
+                            [(ngModel)]="editingExtra.price"></div>
+                </div>
+                <div class="input-group">
+                    <label>Aplica a las categorías (Opcional):</label>
+                    <div class="options-grid" style="margin-top: 5px;">
+                        <button class="option-btn" [class.selected]="editingExtra.targetCategories.includes(cat.name)"
+                            *ngFor="let cat of categories" (click)="toggleExtraCategory(cat.name)">{{ cat.name
+                            }}</button>
+                    </div>
+                    <small class="text-muted">Si no seleccionas ninguna, aplicará a todos los productos.</small>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn-cancel"
+                    (click)="showExtraModal = false">Cancelar</button><button class="btn-confirm"
+                    (click)="saveExtra()">Guardar</button></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" *ngIf="showStaffModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>{{ editingStaff.id ? 'Editar' : 'Nuevo' }} Usuario</h3><button class="close-btn"
+                    (click)="showStaffModal = false">X</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group"><label>Nombre de Usuario</label><input type="text"
+                        [(ngModel)]="editingStaff.name" placeholder="Ej: Juan"></div>
+                <div class="input-group"><label>Contraseña (PIN)</label><input type="text"
+                        [(ngModel)]="editingStaff.pass" placeholder="Ej: 1234"></div>
+                <div class="input-group"><label>Rol</label><select [(ngModel)]="editingStaff.role">
+                        <option value="waiter">Cajero / Mesero</option>
+                        <option value="admin">Administrador (Dueño)</option>
+                    </select></div>
+            </div>
+            <div class="modal-footer"><button class="btn-cancel"
+                    (click)="showStaffModal = false">Cancelar</button><button class="btn-confirm"
+                    (click)="saveStaff()">Guardar</button></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" *ngIf="showPrinterModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>{{ editingPrinter.id && editingPrinter.name ? 'Editar' : 'Nueva' }} Impresora</h3>
+                <button class="close-btn" (click)="showPrinterModal = false">X</button>
+            </div>
+            <div class="modal-body custom-scrollbar">
+                <div class="input-group">
+                    <label>Nombre Identificador *</label>
+                    <input type="text" [(ngModel)]="editingPrinter.name"
+                        placeholder="Ej: Cocina Horno / Barra Jugos / Caja Principal">
+                </div>
+
+                <div class="input-group">
+                    <label>Dirección IP (Red Local) *</label>
+                    <input type="text" [(ngModel)]="editingPrinter.ip" placeholder="Ej: 192.168.1.50">
+                    <small class="text-muted">Asegúrate de que la impresora tenga una IP estática configurada.</small>
+                </div>
+
+                <div class="input-group"
+                    style="background: rgba(255, 152, 0, 0.1); padding: 10px; border-radius: 8px; border: 1px solid rgba(255, 152, 0, 0.3);">
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin: 0;">
+                        <input type="checkbox" [(ngModel)]="editingPrinter.isMain" style="width: 20px; height: 20px;">
+                        <strong>¿Es la Impresora Principal de Caja?</strong>
+                    </label>
+                    <small class="text-muted" style="display: block; margin-top: 5px; margin-left: 30px;">
+                        La impresora principal recibe las notas de cobro, arqueos y comprobantes con totales. Solo
+                        debería haber una principal.
+                    </small>
+                </div>
+
+                <div class="input-group" style="margin-top: 15px;">
+                    <label>¿Qué categorías imprime esta ticketera?</label>
+                    <div class="options-grid" style="margin-top: 8px;">
+                        <button class="option-btn" [class.selected]="editingPrinter.categories.includes(cat.name)"
+                            *ngFor="let cat of categories" (click)="togglePrinterCategory(cat.name)">
+                            {{ cat.name }}
+                        </button>
+                    </div>
+                    <small class="text-muted">Si no seleccionas ninguna categoría, imprimirá TODOS los productos de la
+                        comanda.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" (click)="showPrinterModal = false">Cancelar</button>
+                <button class="btn-confirm" (click)="savePrinter()">Guardar Impresora</button>
+            </div>
+        </div>
+    </div>
+</div>

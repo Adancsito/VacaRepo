@@ -1,22 +1,74 @@
 <div class="login-container">
-  <div class="login-box">
-    <div class="logo">🍕 Family Fuzion POS</div>
-    <h2>Iniciar Sesión</h2>
-    
-    <div class="input-group">
-      <label>Nombre del Mesero</label>
-      <input type="text" [(ngModel)]="waiterName" placeholder="Ej: Juan" (keyup.enter)="onLogin()">
+  
+  <div class="login-box" *ngIf="multiBranchUsers.length === 0">
+    <div class="brand-header">
+      <span class="brand-icon">{{ brandIcon }}</span>
+      <h2>{{ brandTextNormal }} <span class="highlight">{{ brandTextHighlight }}</span></h2>
     </div>
-    
-    <div class="input-group">
+    <p class="subtitle">Ingresa a tu cuenta para continuar</p>
+
+    <div class="error-message" *ngIf="errorMessage">
+      <span class="error-icon">⚠️</span> {{ errorMessage }}
+    </div>
+
+    <div class="form-group">
+      <label>Usuario</label>
+      <div class="input-wrapper">
+        <input 
+          type="text" 
+          [(ngModel)]="nameInput" 
+          placeholder="Ej: Usuario" 
+          (keyup.enter)="login()"
+          [disabled]="isLoading"
+          autocomplete="off">
+      </div>
+    </div>
+
+    <div class="form-group">
       <label>Contraseña</label>
-      <input type="password" [(ngModel)]="pass" placeholder="****" (keyup.enter)="onLogin()">
+      <div class="input-wrapper">
+        <input 
+          type="password" 
+          [(ngModel)]="passInput" 
+          placeholder="••••••••" 
+          (keyup.enter)="login()"
+          [disabled]="isLoading">
+      </div>
     </div>
 
-    <p class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</p>
-
-    <button class="login-btn" (click)="onLogin()" [disabled]="isLoading">
-      {{ isLoading ? 'Conectando...' : 'Ingresar al POS' }}
+    <button class="btn-main" (click)="login()" [disabled]="isLoading || !nameInput || !passInput">
+      <span *ngIf="!isLoading">Iniciar Sesión</span>
+      <span *ngIf="isLoading" class="loading-state">
+        <span class="spinner"></span> Verificando...
+      </span>
     </button>
   </div>
+
+  <div class="login-box branch-selection-box" *ngIf="multiBranchUsers.length > 0">
+    <div class="welcome-header">
+      <h2>¡Hola, {{ globalUserName }}! 👋</h2>
+      <p class="subtitle">Tienes acceso a múltiples sucursales. ¿A dónde entramos hoy?</p>
+    </div>
+
+    <div class="branch-grid">
+      <button class="branch-btn" *ngFor="let user of multiBranchUsers" (click)="selectBranch(user)">
+        <span class="icon">🏠</span> 
+        <span class="text-content">
+          Entrar a <br> <strong>{{ user.branchId | uppercase }}</strong>
+        </span>
+      </button>
+
+      <button class="branch-btn global-btn" *ngIf="hasAdminRole" (click)="selectGlobalMode()">
+        <span class="icon">👑</span> 
+        <span class="text-content">
+          <strong>MODO TOTAL</strong> <br> <small>Gerencia General</small>
+        </span>
+      </button>
+    </div>
+
+    <button class="btn-cancelar" (click)="cancelSelection()">
+      <span class="icon">⬅️</span> Volver al Login
+    </button>
+  </div>
+
 </div>

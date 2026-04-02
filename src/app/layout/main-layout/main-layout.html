@@ -1,25 +1,58 @@
-<div class="layout-container">
-  <header class="navbar">
-    <div class="logo">🍕 Family Fuzion POS</div>
-    
-    <nav>
-      <a routerLink="/caja-rapida" routerLinkActive="active">Monitor de Caja</a>
-      <a routerLink="/turnos" routerLinkActive="active">Turnos</a>
-      
-      <a *ngIf="authService.isSupervisor()" routerLink="/admin" routerLinkActive="active" class="admin-link">
-        👑 Modo Dueño
+<div class="app-container">
+
+  <header class="main-header" [class.header-hidden]="isHeaderHidden">
+    <div class="brand-area">
+      <span class="brand-icon">{{ brandIcon }}</span>
+      <h1 class="brand-text">{{ brandTextNormal }} <span class="highlight">{{ brandTextHighlight }}</span></h1>
+    </div>
+
+    <nav class="main-nav">
+      <a routerLink="/caja-rapida" routerLinkActive="active" class="nav-link">
+        <span class="icon">⚡</span> <span class="text">Comandas</span>
       </a>
-      
-      <div class="user-menu">
-        <span class="user-name" *ngIf="authService.currentUser$ | async as user">
-          👤 {{ user.name }} ({{ user.branchId }})
-        </span>
-        <button class="logout-btn" (click)="logout()">Salir</button>
-      </div>
+      <a routerLink="/turnos" routerLinkActive="active" class="nav-link">
+        <span class="icon">🕒</span> <span class="text">Turnos</span>
+      </a>
+      <a *ngIf="isSupervisor" routerLink="/admin" routerLinkActive="active" class="nav-link admin-link">
+        <span class="icon">👑</span> <span class="text">Panel Dueño</span>
+      </a>
     </nav>
+
+    <div class="user-actions">
+      <button class="theme-toggle-btn" (click)="toggleTheme()"
+        [title]="isDarkMode ? 'Activar Claro' : 'Activar Oscuro'">
+        <span class="toggle-icon">{{ isDarkMode ? '☀️' : '🌙' }}</span>
+      </button>
+
+      <div class="user-profile">
+        <div class="user-info">
+          <span class="waiter-name">{{ waiterName }}</span>
+          <span class="waiter-role badge bg-orange" style="margin-top: 4px; font-size: 0.7rem;">
+            📍 {{ branchId }}
+          </span>
+        </div>
+        <button class="btn-logout" (click)="abrirConfirmacion()">
+          <span class="icon">🚪</span>
+          <span class="text">Salir</span>
+        </button>
+
+        <div class="logout-modal-overlay" *ngIf="showLogoutConfirm" (click)="cancelarLogout()">
+          <div class="logout-modal-box" (click)="$event.stopPropagation()">
+            <div class="modal-icon">⚠️</div>
+            <h3>¿Deseas cerrar sesión?</h3>
+            <p>Se cerrará tu acceso actual a esta sucursal.</p>
+
+            <div class="modal-actions">
+              <button class="btn-cancel" (click)="cancelarLogout()">No, Volver</button>
+              <button class="btn-confirm-red" (click)="confirmarLogout()">Sí, Salir</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </header>
 
-  <main class="content-area">
-    <router-outlet></router-outlet> 
+  <main class="content-wrapper" (scroll)="onScroll($event)">
+    <router-outlet></router-outlet>
   </main>
 </div>
