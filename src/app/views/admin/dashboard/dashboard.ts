@@ -5,8 +5,8 @@ import { AdminService } from '../../../services/admin';
 import { AuthService } from '../../../services/auth';
 import { Firestore, collection, query, where, getDocs, writeBatch, doc } from '@angular/fire/firestore';
 
-declare var Chart: any; 
-declare var XLSX: any;  
+declare var Chart: any;
+declare var XLSX: any;
 
 @Component({
   selector: 'app-dashboard',
@@ -26,7 +26,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   activeTab: 'dashboard' | 'history' | 'categories' | 'products' | 'extras' | 'staff' | 'settings' = 'dashboard';
   isLoading = false;
   isSyncing = false; // 🔥 Para el estado de carga al sincronizar con DeliFlash
-  
+
   isSidebarOpen = false;
 
   // --- DASHBOARD Y REPORTES ---
@@ -67,7 +67,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   // --- EXTRAS ---
   extras: any[] = [];
   showExtraModal = false;
-  editingExtra: any = { name: '', type: 'crema', price: 0, branchId: this.branchId, targetCategories: [] };
+  editingExtra: any = { active: true, name: '', type: 'crema', price: 0, branchId: this.branchId, targetCategories: [] };
 
   // --- CONFIGURACIÓN E IMPRESORAS ---
   branchSettings: any = { tableCount: 15, printers: [], deliFlashEnabled: false }; // 🔥 Añadimos deliFlashEnabled
@@ -85,7 +85,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   setTab(tab: any) {
     this.activeTab = tab;
-    this.isSidebarOpen = false; 
+    this.isSidebarOpen = false;
     if (tab === 'dashboard') setTimeout(() => this.initCharts(), 100);
     else if (tab === 'categories') this.loadCategories();
     else if (tab === 'products') { this.loadCategories(); this.loadProducts(); }
@@ -103,10 +103,10 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.isLoading = true;
     const start = new Date(this.startDate + 'T05:00:00');
     const end = new Date(this.endDate + 'T05:00:00');
-    end.setDate(end.getDate() + 1); 
+    end.setDate(end.getDate() + 1);
 
     this.orders = await this.adminService.getOrdersByDateRange(this.branchId, start, end);
-    
+
     this.calculateKPIs();
     if (this.activeTab === 'dashboard') this.updateCharts();
     this.isLoading = false;
@@ -165,7 +165,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.editingCategory = cat ? { ...cat } : { name: '', branchId: this.branchId };
     this.showCategoryModal = true;
   }
-  
+
   async saveCategory() {
     if (!this.editingCategory.name) return alert("El nombre es requerido");
     await this.adminService.saveCategory(this.editingCategory);
@@ -246,12 +246,12 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     if (extra) {
       this.editingExtra = { ...extra };
       if (!this.editingExtra.targetCategories) this.editingExtra.targetCategories = [];
-      
+
       if (extra._collection === 'extras_creams') this.editingExtra.type = 'crema';
       if (extra._collection === 'extras_addons') this.editingExtra.type = 'adicional';
       if (extra._collection === 'extras_toppings') this.editingExtra.type = 'topping';
     } else {
-      this.editingExtra = { name: '', type: 'crema', price: 0, branchId: this.branchId, targetCategories: [] };
+      this.editingExtra = { active: true, name: '', type: 'crema', price: 0, branchId: this.branchId, targetCategories: [] };
     }
     this.showExtraModal = true;
   }
@@ -284,8 +284,8 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   // ==========================================
   async loadSettings() {
     const settings = await this.adminService.getBranchSettings(this.branchId);
-    if (settings) { 
-      this.branchSettings = settings; 
+    if (settings) {
+      this.branchSettings = settings;
       if (!this.branchSettings.printers) this.branchSettings.printers = [];
       if (this.branchSettings.deliFlashEnabled === undefined) this.branchSettings.deliFlashEnabled = false;
     }
@@ -319,7 +319,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     if (!this.editingPrinter.name || !this.editingPrinter.ip) {
       return alert("El nombre y la IP son obligatorios.");
     }
-    
+
     if (!this.branchSettings.printers) this.branchSettings.printers = [];
 
     const idx = this.branchSettings.printers.findIndex((p: any) => p.id === this.editingPrinter.id);
@@ -365,11 +365,11 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       let totalOps = 0;
 
       const colecciones = [
-        'menu', 
-        'categories', 
-        'extras_creams', 
-        'extras_addons', 
-        'extras_toppings', 
+        'menu',
+        'categories',
+        'extras_creams',
+        'extras_addons',
+        'extras_toppings',
         'extras_flavors'
       ];
 
@@ -380,7 +380,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
         snapshot.forEach(docLocal => {
           const data = docLocal.data();
           // Guardamos en la nube centralizada usando prefijo "marketplace_" (o como lo manejes)
-          const docRefCentral = doc(this.firestore, `marketplace_${colName}`, docLocal.id); 
+          const docRefCentral = doc(this.firestore, `marketplace_${colName}`, docLocal.id);
 
           const dataEspejo = {
             ...data,

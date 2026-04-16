@@ -10,12 +10,12 @@ export const environment = {
 
   // 🔥 Llaves de Firebase (Este es tu proyecto actual)
   firebase: {
-    apiKey: "AIzaSyDwette1hxHFka0FxxALAhwvaW_bLlromg",
-    authDomain: "vacacongelada-827b6.firebaseapp.com",
-    projectId: "vacacongelada-827b6",
-    storageBucket: "vacacongelada-827b6.firebasestorage.app",
-    messagingSenderId: "463735002973",
-    appId: "1:463735002973:web:a23f5c3f8c8bece3d2fab4",
-    measurementId: "G-RQGZ59QJNV"
+    apiKey: "AIzaSyDN46MlSMvkS3kNiHuzkaI_KveF6C_qteA",
+    authDomain: "calidadtestpos.firebaseapp.com",
+    projectId: "calidadtestpos",
+    storageBucket: "calidadtestpos.firebasestorage.app",
+    messagingSenderId: "125916008687",
+    appId: "1:125916008687:web:fbae0f82e1fa43faa84b1a",
+    measurementId: "G-SXFEPFP48B"
   }
 };
