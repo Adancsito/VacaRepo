@@ -7,6 +7,7 @@ import { OrderService } from '../../../services/order';
 import { PrintService } from '../../../services/print';
 import { CashRegisterService } from '../../../services/cash-register';
 import { AdminService } from '../../../services/admin';
+import { DataStoreService } from '../../../services/data-store.service'; // 🔥 IMPORTAMOS EL CEREBRO CENTRAL
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Firestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot } from '@angular/fire/firestore';
@@ -27,6 +28,7 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   private printService = inject(PrintService);
   private cashRegisterService = inject(CashRegisterService);
   private adminService = inject(AdminService);
+  private dataStore = inject(DataStoreService); // 🔥 INYECTAMOS EL CEREBRO
 
   branchId = this.authService.getBranchId();
   activeShift: any = null;
@@ -45,8 +47,11 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   occupiedTables: number[] = [];
 
   isBottomSheetOpen = false;
-  categories$ = this.menuService.getCategories(this.branchId);
+  
+  // ⚡ LECTURA INSTANTÁNEA DESDE LA RAM (Adiós Firebase)
+  categories$ = this.dataStore.categories$; 
   products$!: Observable<any[]>;
+  
   selectedCategory: any = null;
   focusedOrder: any = null;
 
@@ -83,9 +88,12 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   // 🔥 CONFIGURACIÓN DE DELIFLASH
   deliFlashEnabled = false;
   private deliFlashListenerUnsubscribe: any = null;
-  private readonly BRAND_ID = 'pizza_family'; // ID del negocio en la app central
+  private readonly BRAND_ID = 'pizza_family'; 
 
   async ngOnInit() {
+    // ⚡ Disparamos la carga en RAM por si el cajero recargó la página (F5) directamente aquí
+    this.dataStore.loadAllData(this.branchId);
+
     await this.cargarExtrasDirectamente();
     await this.verificarTurnoDeEmergencia();
 
@@ -97,20 +105,19 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
       this.tables = Array.from({ length: 15 }, (_, i) => i + 1);
     }
 
-    // 🔥 INICIALIZAR EL PUENTE SI ESTÁ ACTIVADO
     if (this.deliFlashEnabled) {
       this.iniciarPuenteDeliFlash();
     }
 
-    // 🔥 SEPARAR COMANDAS NORMALES DE LAS DE DELIFLASH (NO CONFIRMADAS)
+    // 🔥 LAS COMANDAS SIGUEN LEYÉNDOSE EN TIEMPO REAL (Esto no usa RAM para no perder pedidos)
     const allActive$ = this.orderService.getActiveOrders(this.branchId);
     
     this.activeOrders$ = allActive$.pipe(
-      map(orders => orders.filter(o => o.confirmado !== false)) // Muestra solo los que no sean false (es decir, true o undefined)
+      map(orders => orders.filter(o => o.confirmado !== false)) 
     );
 
     this.deliFlashOrders$ = allActive$.pipe(
-      map(orders => orders.filter(o => o.confirmado === false)) // Solo los de DeliFlash esperando confirmación
+      map(orders => orders.filter(o => o.confirmado === false)) 
     );
 
     this.cashRegisterService.activeShift$.subscribe(shift => {
@@ -172,7 +179,6 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   iniciarPuenteDeliFlash() {
     console.log(`📡 CONEXION: Iniciando puente DeliFlash para sede ${this.branchId}...`);
     
-    // Escuchamos la colección central "marketplace_orders" usando el mismo Firestore (asumiendo que está en el mismo proyecto por ahora)
     const qBridge = query(
       collection(this.firestore, "marketplace_orders"),
       where("businessId", "==", this.BRAND_ID),
@@ -182,13 +188,11 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     this.deliFlashListenerUnsubscribe = onSnapshot(qBridge, (snapshot) => {
       snapshot.docChanges().forEach(async (change) => {
         if (change.type === "added") {
-          // 🔥 AQUÍ ESTÁ LA MAGIA: Le decimos explícitamente que es de tipo "any"
           const pedidoWeb: any = change.doc.data();
           const pedidoIdWeb = change.doc.id;
 
           console.log("🔔 ¡LLEGÓ PEDIDO WEB!", pedidoWeb);
 
-          // Crear la comanda local en estado 'open' pero con 'confirmado: false'
           const orderData: any = {
             waiter: "WEB DELIVERY",
             table: "Delivery Web",
@@ -216,12 +220,10 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
           try {
             await this.orderService.createOrder(orderData);
             
-            // Marcar como recibido en la nube para que no caiga de nuevo
             await updateDoc(doc(this.firestore, "marketplace_orders", pedidoIdWeb), {
               estado: "RECIBIDO_EN_POS"
             });
             
-            // Opcional: Sonido o alerta UI
             alert(`🔔 ¡Nuevo Pedido DeliFlash de ${orderData.clientName}!`);
           } catch (e) {
             console.error("Error insertando pedido web:", e);
@@ -237,21 +239,17 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     
     this.isProcessing = true;
     try {
-      // 1. Lo marcamos como confirmado localmente
       await updateDoc(doc(this.firestore, `orders/${order.id}`), { confirmado: true });
       
-      // 2. Avisamos a la nube que ya está en preparación
       if (order.id_externo) {
         await updateDoc(doc(this.firestore, "marketplace_orders", order.id_externo), {
           estado: "EN_COCINA"
         });
       }
 
-      // 3. Imprimimos en cocina
       await this.printService.printKitchen(order);
       
       this.closeOrderFocus();
-      // Al ser confirmado, pasará automáticamente a la pestaña 'active' gracias al RxJS
     } catch (e) {
       console.error(e);
       alert("Error al confirmar pedido DeliFlash.");
@@ -267,13 +265,11 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     
     this.isProcessing = true;
     try {
-      // 1. Cancelamos localmente
       await updateDoc(doc(this.firestore, `orders/${order.id}`), { 
         status: 'cancelled',
         motivo: motivo || 'No especificado'
       });
       
-      // 2. Avisamos a la nube
       if (order.id_externo) {
         await updateDoc(doc(this.firestore, "marketplace_orders", order.id_externo), {
           estado: "CANCELADO",
@@ -290,23 +286,17 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     }
   }
 
-
+  // ⚡ AHORA LOS EXTRAS SE LEEN DE LA RAM AL INSTANTE
   async cargarExtrasDirectamente() {
-    try {
-      const qsFlavors = await getDocs(query(collection(this.firestore, "extras_flavors"), where("branchId", "==", this.branchId), where("active", "==", true)));
-      this.dbFlavors = qsFlavors.docs.map(d => ({ id: d.id, ...d.data() }));
-
-      const qsCreams = await getDocs(query(collection(this.firestore, "extras_creams"), where("branchId", "==", this.branchId), where("active", "==", true)));
-      this.dbCreams = qsCreams.docs.map(d => ({ id: d.id, ...d.data() }));
-
-      const qsAddons = await getDocs(query(collection(this.firestore, "extras_addons"), where("branchId", "==", this.branchId), where("active", "==", true)));
-      this.dbAddons = qsAddons.docs.map(d => ({ id: d.id, ...d.data() }));
-
-      const qsToppings = await getDocs(query(collection(this.firestore, "extras_toppings"), where("branchId", "==", this.branchId), where("active", "==", true)));
-      this.dbToppings = qsToppings.docs.map(d => ({ id: d.id, ...d.data() }));
-    } catch (e) {
-      console.error("Error cargando extras:", e);
-    }
+    this.dataStore.extras$.subscribe(extras => {
+      if (!extras) return;
+      
+      // Filtramos usando '_collection' o 'type' para asegurar compatibilidad
+      this.dbFlavors = extras.filter(e => (e._collection === 'extras_flavors' || e.type === 'sabor') && e.active !== false);
+      this.dbCreams = extras.filter(e => (e._collection === 'extras_creams' || e.type === 'crema') && e.active !== false);
+      this.dbAddons = extras.filter(e => (e._collection === 'extras_addons' || e.type === 'adicional') && e.active !== false);
+      this.dbToppings = extras.filter(e => (e._collection === 'extras_toppings' || e.type === 'topping') && e.active !== false);
+    });
   }
 
   async verificarTurnoDeEmergencia() {
@@ -338,7 +328,15 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   closeOrderFocus() { this.focusedOrder = null; }
   openNewOrder() { this.isBottomSheetOpen = true; }
   closeNewOrder() { this.isBottomSheetOpen = false; this.selectedCategory = null; this.cart = []; this.editingOrderId = null; }
-  selectCategory(category: any) { this.selectedCategory = category; this.products$ = this.menuService.getProductsByCategory(this.branchId, category.name); }
+  
+  // ⚡ FILTRADO INSTANTÁNEO EN RAM (0.01 segundos)
+  selectCategory(category: any) { 
+    this.selectedCategory = category; 
+    this.products$ = this.dataStore.products$.pipe(
+      map(allProducts => allProducts.filter(p => p.category === category.name))
+    );
+  }
+  
   backToCategories() { this.selectedCategory = null; }
 
   verificarCategoria(extraTargetCategories: string[]): boolean {

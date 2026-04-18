@@ -1,12 +1,12 @@
 .turnos-workspace {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
-  padding: 2rem;
+  gap: 1.5rem;
+  padding: 1.5rem;
   background: var(--app-bg);
   min-height: 100vh;
   color: var(--app-text-main);
-  max-width: 1200px;
+  max-width: 1000px; /* Reducido de 1200px para un layout más concentrado */
   margin: 0 auto;
 }
 
@@ -15,184 +15,78 @@
    ============================ */
 .shift-card {
   background: var(--app-bg-card);
-  border-radius: 16px;
+  border-radius: 12px; /* Más sutil */
   border: 1px solid var(--app-border);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
   max-width: 800px;
   margin: 0 auto;
 
   .shift-header {
-    padding: 1.5rem 2rem;
+    padding: 1rem 1.5rem; /* Cabecera compacta */
     color: white;
-    h2 { margin: 0; font-size: 1.8rem; display: flex; align-items: center; gap: 0.5rem; }
-    p { margin: 5px 0 0 0; opacity: 0.9; }
+    h2 { margin: 0; font-size: 1.3rem; display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+    p { margin: 2px 0 0 0; opacity: 0.9; font-size: 0.85rem; }
     
     &.bg-primary { background: var(--brand-primary); }
     &.bg-danger { background: var(--brand-danger); }
   }
 
   .shift-body {
-    padding: 2rem;
+    padding: 1.5rem; /* Menos espacio muerto */
   }
 }
 
-/* Formularios Masivos */
+/* Formularios "Masivos" (ahora compactos) */
 .input-group {
-  margin-bottom: 1.5rem;
-  label { display: block; font-weight: bold; color: var(--app-text-muted); margin-bottom: 0.5rem; }
+  margin-bottom: 1rem; /* Reducido */
+  label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--app-text-muted); margin-bottom: 0.3rem; }
   
   .massive-input {
     width: 100%;
-    padding: 1rem 1.5rem;
-    font-size: 1.8rem;
+    padding: 0.6rem 1rem; /* Mucho más delgado */
+    font-size: 1.1rem; /* Letra estándar */
     font-weight: bold;
     color: var(--brand-primary);
     background: var(--app-bg-hover);
-    border: 2px solid var(--app-border);
-    border-radius: 12px;
+    border: 1px solid var(--app-border); /* Borde más fino */
+    border-radius: 8px;
     box-sizing: border-box;
-    transition: 0.3s;
+    transition: 0.2s;
     outline: none;
     &.center-text { text-align: center; }
-    &:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(255,152,0,0.2); }
+    &:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(255,152,0,0.15); }
   }
   
   textarea {
-    width: 100%; padding: 1rem; border: 1px solid var(--app-border); border-radius: 8px;
+    width: 100%; padding: 0.75rem; border: 1px solid var(--app-border); border-radius: 8px; font-size: 0.9rem;
     background: var(--app-bg-hover); color: var(--app-text-main); outline: none; box-sizing: border-box; resize: vertical;
     &:focus { border-color: var(--brand-primary); }
   }
 }
 
+/* Botones de acción compactos */
 .btn-main-massive {
-  width: 100%; background: var(--brand-primary); color: white; border: none; padding: 1.2rem;
-  font-size: 1.3rem; font-weight: bold; border-radius: 12px; cursor: pointer; transition: 0.2s;
-  &:hover { background: var(--brand-primary-dark); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  width: 100%; background: var(--brand-primary); color: white; border: none; padding: 0.75rem 1rem;
+  font-size: 1rem; font-weight: 600; border-radius: 8px; cursor: pointer; transition: 0.2s;
+  &:hover { background: var(--brand-primary-dark); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
 }
 
 .btn-danger-massive {
-  width: 100%; background: var(--brand-danger); color: white; border: none; padding: 1.2rem;
-  font-size: 1.3rem; font-weight: bold; border-radius: 12px; cursor: pointer; transition: 0.2s; margin-top: 1rem;
-  &:hover { opacity: 0.9; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(244, 67, 54, 0.4); }
-}
-
-/* ============================
-   INFO DEL ARQUEO
-   ============================ */
-.info-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;
-  .info-box {
-    background: var(--app-bg-hover); padding: 1rem; border-radius: 12px; border: 1px dashed var(--app-border);
-    display: flex; flex-direction: column; gap: 5px;
-    .label { font-size: 0.85rem; color: var(--app-text-muted); }
-    .value { font-size: 1.1rem; color: var(--app-text-main); }
-    &.highlight { background: rgba(255, 152, 0, 0.05); border-color: rgba(255, 152, 0, 0.3); }
-  }
-}
-
-.dashed-divider { border: 0; border-top: 2px dashed var(--app-border); margin: 2rem 0; }
-
-.sales-summary-container {
-  margin-bottom: 2rem;
-  h3 { color: var(--app-text-muted); font-size: 1.1rem; margin-top: 0; border-bottom: 1px solid var(--app-border); padding-bottom: 0.5rem; }
-  
-  .summary-cards {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-top: 1rem;
-    .s-card {
-      display: flex; align-items: center; gap: 1rem; padding: 1rem; border-radius: 12px;
-      .s-icon { font-size: 2rem; }
-      .s-data { display: flex; flex-direction: column; span { font-size: 0.85rem; opacity: 0.8; } strong { font-size: 1.4rem; font-weight: 900; } }
-      &.digital { background: rgba(0, 188, 212, 0.1); color: #00bcd4; border: 1px solid rgba(0, 188, 212, 0.3); }
-      &.card-pay { background: rgba(33, 150, 243, 0.1); color: #2196f3; border: 1px solid rgba(33, 150, 243, 0.3); }
-      &.cash-pay { background: rgba(76, 175, 80, 0.1); color: #4caf50; border: 1px solid rgba(76, 175, 80, 0.3); }
-    }
-  }
-}
-
-.expected-box {
-  text-align: center; background: var(--app-bg-hover); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--app-border); margin-bottom: 2rem;
-  h3 { margin: 0; color: var(--app-text-muted); }
-  p { margin: 5px 0 10px 0; font-size: 0.9rem; color: var(--app-text-muted); }
-  .expected-total { margin: 0; font-size: 3rem; color: var(--brand-primary); font-weight: 900; }
-}
-
-.difference-alert {
-  padding: 1rem; border-radius: 8px; text-align: center; font-weight: bold; font-size: 1.1rem; margin-bottom: 1.5rem;
-  &.positive { background: rgba(76, 175, 80, 0.1); color: #4caf50; border: 1px solid rgba(76, 175, 80, 0.3); }
-  &.warning { background: rgba(255, 152, 0, 0.1); color: #ff9800; border: 1px solid rgba(255, 152, 0, 0.3); }
-  &.negative { background: rgba(244, 67, 54, 0.1); color: #f44336; border: 1px solid rgba(244, 67, 54, 0.3); }
-}
-
-/* ============================
-   HISTORIAL PANEL (TABLA)
-   ============================ */
-.history-panel {
-  background: var(--app-bg-card); border-radius: 16px; border: 1px solid var(--app-border); padding: 2rem; box-shadow: var(--shadow-sm);
-  .panel-header {
-    margin-bottom: 1.5rem; border-bottom: 2px solid var(--app-border); padding-bottom: 1rem;
-    h2 { margin: 0; color: var(--app-text-main); }
-    p { margin: 5px 0 0 0; color: var(--app-text-muted); font-size: 0.9rem; }
-  }
-}
-
-.table-responsive { overflow-x: auto; }
-
-.history-table {
-  width: 100%; border-collapse: collapse; min-width: 600px;
-  th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--app-border); }
-  th { background: var(--app-bg-hover); color: var(--app-text-muted); font-weight: bold; font-size: 0.9rem; text-transform: uppercase; }
-  td { font-size: 0.95rem; color: var(--app-text-main); }
-  tr:hover td { background: var(--app-bg-hover); }
-  
-  .font-bold { font-weight: bold; }
-  .text-primary { color: var(--brand-primary); }
-  .text-muted { color: var(--app-text-muted); }
-  
-  .badge-diff {
-    padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.85rem; color: white;
-    &.bg-green { background: #4caf50; }
-    &.bg-red { background: #f44336; }
-  }
-}
-
-/* ============================
-   OVERLAY DE CARGA GLOBAL
-   ============================ */
-.global-loading-overlay {
-  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(0, 0, 0, 0.85); z-index: 9999;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; backdrop-filter: blur(4px);
-  h2 { margin-top: 20px; font-size: 1.5rem; }
-  p { color: #aaa; font-size: 0.9rem; margin-top: 5px; }
-  .loader-spinner { width: 60px; height: 60px; border: 6px solid rgba(255, 255, 255, 0.2); border-top-color: var(--brand-primary); border-radius: 50%; animation: spin 1s linear infinite; }
-}
-
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* Responsividad */
-@media (max-width: 768px) {
-  .turnos-workspace { padding: 1rem; }
-  .shift-card .shift-body { padding: 1rem; }
-  .input-group .massive-input { font-size: 1.5rem; }
-  .expected-box .expected-total { font-size: 2.2rem; }
-}
-/* --- ESTILOS EXTRA PARA IMPRESIÓN DE ARQUEO --- */
-.action-buttons-row {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 1rem;
+  width: 100%; background: var(--brand-danger); color: white; border: none; padding: 0.75rem 1rem;
+  font-size: 1rem; font-weight: 600; border-radius: 8px; cursor: pointer; transition: 0.2s; margin-top: 0;
+  &:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 3px 10px rgba(244, 67, 54, 0.3); }
 }
 
 .btn-print-massive {
   width: 100%; 
   background: var(--app-bg-hover); 
   color: var(--app-text-main); 
-  border: 2px dashed var(--app-border); 
-  padding: 1rem;
-  font-size: 1.1rem; 
-  font-weight: bold; 
-  border-radius: 12px; 
+  border: 1px dashed var(--app-border); 
+  padding: 0.75rem 1rem;
+  font-size: 1rem; 
+  font-weight: 600; 
+  border-radius: 8px; 
   cursor: pointer; 
   transition: 0.2s;
   
@@ -203,23 +97,208 @@
   }
 }
 
-.btn-danger-massive {
-  margin-top: 0; /* Para que cuadre bonito con el gap del row */
-}
-
 .btn-print-sm {
   background: var(--app-bg-hover);
   border: 1px solid var(--app-border);
-  padding: 8px 12px;
-  border-radius: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
   cursor: pointer;
   transition: 0.2s;
-  font-size: 1.1rem;
+  font-size: 0.95rem;
 
   &:hover {
     background: var(--brand-primary);
+    color: white;
     border-color: var(--brand-primary);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
   }
+}
+
+/* Contenedor flexible para botones en la misma fila */
+.action-buttons-row {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+
+  button {
+    flex: 1; 
+    margin-top: 0; 
+    min-width: 140px; /* Reducido para que quepan mejor */
+  }
+}
+
+/* ============================
+   INFO DEL ARQUEO Y VENTAS
+   ============================ */
+.info-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;
+  .info-box {
+    background: var(--app-bg-hover); padding: 0.75rem; border-radius: 8px; border: 1px solid var(--app-border); /* Borde sólido, más limpio */
+    display: flex; flex-direction: column; gap: 3px;
+    .label { font-size: 0.75rem; color: var(--app-text-muted); font-weight: 600; text-transform: uppercase; }
+    .value { font-size: 1rem; font-weight: 600; color: var(--app-text-main); }
+    &.highlight { background: rgba(255, 152, 0, 0.05); border-color: rgba(255, 152, 0, 0.2); }
+  }
+}
+
+.dashed-divider { border: 0; border-top: 1px dashed var(--app-border); margin: 1.2rem 0; }
+
+.sales-summary-container {
+  margin-bottom: 1.2rem;
+  h3 { color: var(--app-text-muted); font-size: 0.95rem; font-weight: 600; margin-top: 0; border-bottom: 1px solid var(--app-border); padding-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.5px;}
+  
+  .summary-cards {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; margin-top: 0.75rem;
+    .s-card {
+      display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 8px;
+      .s-icon { font-size: 1.4rem; }
+      .s-data { display: flex; flex-direction: column; span { font-size: 0.75rem; opacity: 0.8; font-weight: 600;} strong { font-size: 1.15rem; font-weight: 800; } }
+      &.digital { background: rgba(0, 188, 212, 0.05); color: #00bcd4; border: 1px solid rgba(0, 188, 212, 0.2); }
+      &.card-pay { background: rgba(33, 150, 243, 0.05); color: #2196f3; border: 1px solid rgba(33, 150, 243, 0.2); }
+      &.cash-pay { background: rgba(76, 175, 80, 0.05); color: #4caf50; border: 1px solid rgba(76, 175, 80, 0.2); }
+    }
+  }
+}
+
+.expected-box {
+  text-align: center; background: var(--app-bg-hover); padding: 1rem; border-radius: 8px; border: 1px solid var(--app-border); margin-bottom: 1.2rem;
+  h3 { margin: 0; color: var(--app-text-muted); font-size: 0.95rem; font-weight: 600; text-transform: uppercase;}
+  p { margin: 4px 0 8px 0; font-size: 0.8rem; color: var(--app-text-muted); }
+  .expected-total { margin: 0; font-size: 2rem; color: var(--brand-primary); font-weight: 800; letter-spacing: -0.5px;}
+}
+
+.difference-alert {
+  padding: 0.75rem; border-radius: 6px; text-align: center; font-weight: 600; font-size: 0.95rem; margin-bottom: 1rem;
+  &.positive { background: rgba(76, 175, 80, 0.1); color: #4caf50; border: 1px solid rgba(76, 175, 80, 0.2); }
+  &.warning { background: rgba(255, 152, 0, 0.1); color: #ff9800; border: 1px solid rgba(255, 152, 0, 0.2); }
+  &.negative { background: rgba(244, 67, 54, 0.1); color: #f44336; border: 1px solid rgba(244, 67, 54, 0.2); }
+}
+
+/* ==========================================================================
+   🔥 SECCIÓN DE MOVIMIENTOS (INGRESOS Y SALIDAS)
+   ========================================================================== */
+.movements-container {
+  margin-bottom: 1.2rem;
+  padding: 1rem;
+  background: var(--app-bg-hover);
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+
+  h3 {
+    color: var(--app-text-muted);
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-top: 0;
+    border-bottom: 1px solid var(--app-border);
+    padding-bottom: 0.3rem;
+    margin-bottom: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Tarjeta del formulario compacta con animación */
+  .movement-form-card {
+    background: var(--app-bg-card);
+    border: 1px solid var(--app-border);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    box-shadow: var(--shadow-sm);
+    animation: slideDownFade 0.2s ease-out;
+
+    h4 {
+      margin-top: 0;
+      margin-bottom: 0.75rem;
+      font-size: 0.95rem;
+      color: var(--app-text-main);
+      font-weight: 600;
+    }
+
+    .input-group {
+      margin-bottom: 0.75rem;
+      .massive-input {
+        padding: 0.5rem 0.75rem;
+        font-size: 1rem;
+      }
+    }
+  }
+
+  /* Contenedor de la tabla interna de movimientos */
+  .table-responsive {
+    margin-top: 1rem;
+    border: 1px solid var(--app-border);
+    border-radius: 6px;
+    background: var(--app-bg-card);
+  }
+}
+
+/* Animación fluida */
+@keyframes slideDownFade {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================
+   HISTORIAL PANEL Y TABLAS GLOBALES
+   ============================ */
+.history-panel {
+  background: var(--app-bg-card); border-radius: 12px; border: 1px solid var(--app-border); padding: 1.5rem; box-shadow: var(--shadow-sm);
+  .panel-header {
+    margin-bottom: 1rem; border-bottom: 1px solid var(--app-border); padding-bottom: 0.75rem;
+    h2 { margin: 0; font-size: 1.2rem; color: var(--app-text-main); font-weight: 600;}
+    p { margin: 3px 0 0 0; color: var(--app-text-muted); font-size: 0.85rem; }
+  }
+}
+
+.table-responsive { overflow-x: auto; }
+
+.history-table {
+  width: 100%; border-collapse: collapse; min-width: 550px;
+  th, td { padding: 0.75rem 0.5rem; text-align: left; border-bottom: 1px solid var(--app-border); }
+  th { background: var(--app-bg-hover); color: var(--app-text-muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px;}
+  td { font-size: 0.85rem; color: var(--app-text-main); }
+  tr:hover td { background: var(--app-bg-hover); }
+  
+  .font-bold { font-weight: 600; }
+  .text-primary { color: var(--brand-primary); }
+  .text-muted { color: var(--app-text-muted); }
+}
+
+/* Badges globales (Para Historial y Movimientos) */
+.badge-diff {
+  display: inline-block;
+  padding: 3px 6px; 
+  border-radius: 4px; 
+  font-weight: 600; 
+  font-size: 0.75rem; 
+  color: white;
+  letter-spacing: 0.5px;
+  text-align: center;
+
+  &.bg-green { background: #4caf50; }
+  &.bg-red { background: #f44336; }
+}
+
+/* ============================
+   OVERLAY DE CARGA GLOBAL
+   ============================ */
+.global-loading-overlay {
+  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(0, 0, 0, 0.75); z-index: 9999;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; backdrop-filter: blur(2px);
+  h2 { margin-top: 15px; font-size: 1.2rem; font-weight: 600; }
+  p { color: #ccc; font-size: 0.85rem; margin-top: 5px; }
+  .loader-spinner { width: 40px; height: 40px; border: 4px solid rgba(255, 255, 255, 0.2); border-top-color: var(--brand-primary); border-radius: 50%; animation: spin 1s linear infinite; }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Responsividad */
+@media (max-width: 768px) {
+  .turnos-workspace { padding: 1rem; }
+  .shift-card .shift-body { padding: 1rem; }
+  .input-group .massive-input { font-size: 1.1rem; }
+  .expected-box .expected-total { font-size: 1.6rem; }
+  .action-buttons-row button { min-width: 100%; }
 }

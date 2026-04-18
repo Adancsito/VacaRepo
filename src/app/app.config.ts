@@ -2,19 +2,26 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChang
 import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
-import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
+import { initializeApp, provideFirebaseApp, getApp } from '@angular/fire/app'; // 🔥 Añadimos getApp
 import { getAuth, provideAuth } from '@angular/fire/auth';
-import { getFirestore, provideFirestore } from '@angular/fire/firestore';
-import { environment } from '../app/environments/environment'; // 🔥 IMPORTAMOS EL ENTORNO
+import { provideFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from '@angular/fire/firestore'; // 🔥 Añadimos las herramientas de Caché
+import { environment } from '../app/environments/environment'; 
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes), 
-    // 🔥 AHORA LEE LAS LLAVES DINÁMICAMENTE DESDE EL ARCHIVO DE ENTORNO
+    
+    // 🔥 INICIALIZACIÓN PRINCIPAL DE FIREBASE
     provideFirebaseApp(() => initializeApp(environment.firebase)), 
     provideAuth(() => getAuth()), 
-    provideFirestore(() => getFirestore())
+    
+    // 🚀 FIREBASE CON "SÚPER MEMORIA" (CACHÉ LOCAL MULTI-PESTAÑA)
+    provideFirestore(() => {
+      return initializeFirestore(getApp(), {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+      });
+    })
   ]
 };

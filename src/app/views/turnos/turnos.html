@@ -68,10 +68,67 @@
             </div>
           </div>
 
+          <hr class="dashed-divider">
+          
+          <div class="movements-container">
+            <h3>Flujo de Caja (Ingresos y Salidas)</h3>
+            
+            <div class="action-buttons-row" style="margin-bottom: 15px;" *ngIf="!showMovementForm">
+              <button class="btn-print-massive" style="background-color: #28a745; color: white;" (click)="openMovementForm('IN')">🟢 + Ingreso Extra</button>
+              <button class="btn-danger-massive" style="background-color: #ffc107; color: black;" (click)="openMovementForm('OUT')">🔴 - Retiro / Gasto</button>
+            </div>
+
+            <div class="movement-form-card" *ngIf="showMovementForm" style="padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+              <h4 style="margin-top: 0;">{{ movementType === 'IN' ? 'Registrar Ingreso de Efectivo' : 'Registrar Salida / Gasto' }}</h4>
+              
+              <div class="input-group">
+                <label>Monto (S/)</label>
+                <input type="number" [(ngModel)]="movementAmount" placeholder="Ej: 50.00" class="massive-input" min="0.1">
+              </div>
+              <div class="input-group">
+                <label>Motivo o Descripción</label>
+                <input type="text" [(ngModel)]="movementReason" placeholder="Ej: Pago a proveedor de verduras, Sencillo..." class="massive-input">
+              </div>
+              
+              <div class="action-buttons-row" style="margin-top: 10px;">
+                <button class="btn-main-massive" (click)="saveMovement()">Guardar Movimiento</button>
+                <button class="btn-danger-massive" (click)="cancelMovementForm()">Cancelar</button>
+              </div>
+            </div>
+
+            <div class="table-responsive" *ngIf="movements.length > 0">
+              <table class="history-table">
+                <thead>
+                  <tr>
+                    <th>Tipo</th>
+                    <th>Motivo</th>
+                    <th>Monto</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let mov of movements">
+                    <td>
+                      <span class="badge-diff" [ngClass]="{'bg-green': mov.type === 'IN', 'bg-red': mov.type === 'OUT'}">
+                        {{ mov.type === 'IN' ? 'INGRESO' : 'SALIDA' }}
+                      </span>
+                    </td>
+                    <td>{{ mov.reason }}</td>
+                    <td>
+                      <strong [ngStyle]="{'color': mov.type === 'IN' ? '#28a745' : '#dc3545'}">
+                        {{ mov.type === 'IN' ? '+' : '-' }} S/ {{ mov.amount | number:'1.2-2' }}
+                      </strong>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <hr class="dashed-divider">
+
           <div class="arqueo-section">
             <div class="expected-box">
               <h3>Dinero Esperado en Gaveta</h3>
-              <p>Base (S/ {{ activeShift.startingCash }}) + Ventas en Efectivo (S/ {{ totalEfectivo }})</p>
+              <p>Base (S/ {{ activeShift.startingCash }}) + Ventas Efectivo (S/ {{ totalEfectivo }}) <span *ngIf="totalIngresos > 0"> + Ingresos (S/ {{ totalIngresos }})</span> <span *ngIf="totalSalidas > 0"> - Salidas (S/ {{ totalSalidas }})</span></p>
               <h2 class="expected-total">S/ {{ expectedCash | number:'1.2-2' }}</h2>
             </div>
             
@@ -80,7 +137,7 @@
               <input type="number" [(ngModel)]="actualCash" placeholder="0.00" class="massive-input center-text">
             </div>
 
-            <div class="difference-alert" [ngClass]="{'positive': cashDifference === 0, 'warning': cashDifference > 0, 'negative': cashDifference < 0}" *ngIf="actualCash > 0">
+            <div class="difference-alert" [ngClass]="{'positive': cashDifference === 0, 'warning': cashDifference > 0, 'negative': cashDifference < 0}" *ngIf="actualCash > 0 || actualCash === 0">
               <span *ngIf="cashDifference === 0">✅ Cuadre Perfecto. El efectivo coincide.</span>
               <span *ngIf="cashDifference > 0">⚠️ Sobrante: Tienes S/ {{ cashDifference | number:'1.2-2' }} demás.</span>
               <span *ngIf="cashDifference < 0">🚨 Faltante: Te faltan S/ {{ cashDifference * -1 | number:'1.2-2' }}.</span>
@@ -116,7 +173,8 @@
               <th>Sistema (Esperado)</th>
               <th>Diferencia</th>
               <th>Digital (Yape/Tarj)</th>
-              <th style="text-align: center;">Acción</th> </tr>
+              <th style="text-align: center;">Acción</th> 
+            </tr>
           </thead>
           <tbody>
             <tr *ngFor="let shift of shiftHistory$ | async">
@@ -131,7 +189,8 @@
               </td>
               <td class="text-muted">S/ {{ (shift.salesYape + shift.salesTarjeta) | number:'1.2-2' }}</td>
               <td style="text-align: center;">
-                <button class="btn-print-sm" (click)="printHistoricalShift(shift)" title="Imprimir Ticket">🖨️</button> </td>
+                <button class="btn-print-sm" (click)="printHistoricalShift(shift)" title="Imprimir Ticket">🖨️</button> 
+              </td>
             </tr>
           </tbody>
         </table>

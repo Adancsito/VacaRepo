@@ -17,5 +17,8 @@ export const environment = {
     messagingSenderId: "125916008687",
     appId: "1:125916008687:web:fbae0f82e1fa43faa84b1a",
     measurementId: "G-SXFEPFP48B"
-  }
+  },
+  deliFlashFirebase: { 
+    
+   }
 };

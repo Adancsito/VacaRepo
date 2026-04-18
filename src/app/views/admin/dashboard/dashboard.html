@@ -68,25 +68,49 @@
 
         <ng-container *ngIf="activeTab === 'categories'">
             <div class="header-actions">
-                <h2>Categorías del Menú</h2><button class="btn-main" (click)="openCategoryModal()">+ Nueva
-                    Categoría</button>
+                <h2>Categorías del Menú</h2>
+                <div class="filters" style="gap: 10px;">
+                    <button class="btn-main" style="background-color: #4CAF50;" (click)="saveNewCategoryOrder()" [disabled]="isSavingOrder">
+                        {{ isSavingOrder ? 'Guardando...' : '💾 Guardar Nuevo Orden' }}
+                    </button>
+                    <button class="btn-main" (click)="openCategoryModal()">+ Nueva Categoría</button>
+                </div>
             </div>
+            
             <div class="table-responsive">
                 <table>
                     <thead>
                         <tr>
+                            <th style="width: 120px; text-align: center;">Orden en POS</th>
                             <th>Nombre</th>
-                            <th>Acciones</th>
+                            <th style="text-align: right;">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr *ngFor="let cat of categories">
-                            <td>{{ cat.name }}</td>
-                            <td><button class="btn-edit" (click)="openCategoryModal(cat)">✏️</button><button
-                                    class="btn-delete" (click)="deleteCategory(cat.id)">🗑️</button></td>
+                        <tr *ngFor="let cat of categories; let i = index" [class.is-moving]="isSavingOrder">
+                            <td style="text-align: center;">
+                                <div style="display: flex; gap: 5px; justify-content: center; align-items: center;">
+                                    <button class="btn-edit" style="padding: 4px 8px;" (click)="moveCategoryUp(i)" [disabled]="i === 0" [style.opacity]="i === 0 ? '0.3' : '1'">⬆️</button>
+                                    
+                                    <strong style="min-width: 25px; display: inline-block;">{{ i + 1 }}</strong>
+                                    
+                                    <button class="btn-edit" style="padding: 4px 8px;" (click)="moveCategoryDown(i)" [disabled]="i === categories.length - 1" [style.opacity]="i === categories.length - 1 ? '0.3' : '1'">⬇️</button>
+                                </div>
+                            </td>
+                            <td style="font-weight: 600;">{{ cat.name }}</td>
+                            <td style="text-align: right;">
+                                <button class="btn-edit" (click)="openCategoryModal(cat)">✏️</button>
+                                <button class="btn-delete" (click)="deleteCategory(cat.id)">🗑️</button>
+                            </td>
+                        </tr>
+                        <tr *ngIf="categories.length === 0">
+                            <td colspan="3" style="text-align: center; color: #888; padding: 20px;">No hay categorías registradas.</td>
                         </tr>
                     </tbody>
                 </table>
+                <p class="text-muted" style="margin-top: 15px; font-size: 0.85rem; display: flex; align-items: center; gap: 5px;">
+                    💡 <em>Usa las flechas para ordenar cómo verán las categorías los cajeros. No olvides hacer clic en "Guardar Nuevo Orden" al terminar.</em>
+                </p>
             </div>
         </ng-container>
 

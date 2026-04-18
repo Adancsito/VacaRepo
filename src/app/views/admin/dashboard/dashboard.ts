@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../services/admin';
 import { AuthService } from '../../../services/auth';
+import { DataStoreService } from '../../../services/data-store.service'; // 🔥 IMPORTAMOS EL CEREBRO CENTRAL
 import { Firestore, collection, query, where, getDocs, writeBatch, doc } from '@angular/fire/firestore';
 
 declare var Chart: any;
@@ -18,14 +19,15 @@ declare var XLSX: any;
 export class DashboardComponent implements OnInit, AfterViewInit {
   private adminService = inject(AdminService);
   private authService = inject(AuthService);
-  private firestore = inject(Firestore); // 🔥 Inyectamos Firestore para el Batch de DeliFlash
+  private dataStore = inject(DataStoreService); // 🔥 INYECTAMOS EL CEREBRO
+  private firestore = inject(Firestore);
 
   branchId = this.authService.getBranchId();
   userName = this.authService.getCurrentWaiterName();
 
   activeTab: 'dashboard' | 'history' | 'categories' | 'products' | 'extras' | 'staff' | 'settings' = 'dashboard';
   isLoading = false;
-  isSyncing = false; // 🔥 Para el estado de carga al sincronizar con DeliFlash
+  isSyncing = false; 
 
   isSidebarOpen = false;
 
@@ -42,7 +44,8 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   // --- CATEGORÍAS ---
   categories: any[] = [];
   showCategoryModal = false;
-  editingCategory: any = { name: '', branchId: this.branchId };
+  editingCategory: any = { name: '', branchId: this.branchId, order: 999 }; 
+  isSavingOrder = false; 
 
   // --- PRODUCTOS Y FILTROS ---
   products: any[] = [];
@@ -70,12 +73,22 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   editingExtra: any = { active: true, name: '', type: 'crema', price: 0, branchId: this.branchId, targetCategories: [] };
 
   // --- CONFIGURACIÓN E IMPRESORAS ---
-  branchSettings: any = { tableCount: 15, printers: [], deliFlashEnabled: false }; // 🔥 Añadimos deliFlashEnabled
+  branchSettings: any = { tableCount: 15, printers: [], deliFlashEnabled: false }; 
   showPrinterModal = false;
   editingPrinter: any = { id: '', name: '', ip: '', isMain: false, categories: [] };
   isLocalPrintServer = localStorage.getItem('isPrintServer') === 'true';
 
-  ngOnInit() { this.loadData(); }
+  ngOnInit() { 
+    this.loadData(); 
+
+    // 🔥 1. DISPARAMOS LA CARGA EN SEGUNDO PLANO
+    this.dataStore.loadAllData(this.branchId);
+
+    // 🔥 2. CONECTAMOS LAS VARIABLES A LA MEMORIA RAM (Suscripción Reactiva)
+    this.dataStore.categories$.subscribe(data => this.categories = data);
+    this.dataStore.products$.subscribe(data => this.products = data);
+    this.dataStore.extras$.subscribe(data => this.extras = data);
+  }
 
   ngAfterViewInit() { if (this.activeTab === 'dashboard') this.initCharts(); }
 
@@ -83,21 +96,21 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.isSidebarOpen = !this.isSidebarOpen;
   }
 
+  // 🔥 SET TAB OPTIMIZADO (Cambio de pestañas instantáneo)
   setTab(tab: any) {
     this.activeTab = tab;
     this.isSidebarOpen = false;
+    
     if (tab === 'dashboard') setTimeout(() => this.initCharts(), 100);
-    else if (tab === 'categories') this.loadCategories();
-    else if (tab === 'products') { this.loadCategories(); this.loadProducts(); }
-    else if (tab === 'staff') this.loadStaff();
-    else if (tab === 'extras') { this.loadCategories(); this.loadExtras(); }
-    else if (tab === 'settings') { this.loadSettings(); this.loadCategories(); }
+    else if (tab === 'staff') this.loadStaff(); // Personal sigue igual
+    else if (tab === 'settings') this.loadSettings(); // Ajustes sigue igual
+    // Categorías, Productos y Extras ya NO se cargan aquí. La RAM los inyecta al instante.
   }
 
   getTodayString() { return new Date().toISOString().split('T')[0]; }
 
   // ==========================================
-  // CARGA DE DATOS (DASHBOARD) - AJUSTADO A 5AM
+  // CARGA DE DATOS (DASHBOARD)
   // ==========================================
   async loadData() {
     this.isLoading = true;
@@ -157,12 +170,11 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   // ==========================================
-  // CATEGORÍAS
+  // CATEGORÍAS (AHORA SINCRONIZADAS CON RAM)
   // ==========================================
-  async loadCategories() { this.categories = await this.adminService.getCategories(this.branchId); }
-
   openCategoryModal(cat?: any) {
-    this.editingCategory = cat ? { ...cat } : { name: '', branchId: this.branchId };
+    const nextOrder = this.categories.length > 0 ? this.categories.length + 1 : 1;
+    this.editingCategory = cat ? { ...cat } : { name: '', branchId: this.branchId, order: nextOrder };
     this.showCategoryModal = true;
   }
 
@@ -170,22 +182,63 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     if (!this.editingCategory.name) return alert("El nombre es requerido");
     await this.adminService.saveCategory(this.editingCategory);
     this.showCategoryModal = false;
-    this.loadCategories();
+    await this.dataStore.reloadCategories(this.branchId); // 🔥 Actualizamos RAM
   }
 
   async deleteCategory(id: string) {
     if (confirm("¿Eliminar categoría?")) {
       await this.adminService.deleteCategory(id);
-      this.loadCategories();
+      await this.dataStore.reloadCategories(this.branchId); // 🔥 Actualizamos RAM
+    }
+  }
+
+  moveCategoryUp(index: number) {
+    if (index === 0) return; 
+    const temp = this.categories[index];
+    this.categories[index] = this.categories[index - 1];
+    this.categories[index - 1] = temp;
+    this.recalculateCategoryOrders();
+  }
+
+  moveCategoryDown(index: number) {
+    if (index === this.categories.length - 1) return; 
+    const temp = this.categories[index];
+    this.categories[index] = this.categories[index + 1];
+    this.categories[index + 1] = temp;
+    this.recalculateCategoryOrders();
+  }
+
+  recalculateCategoryOrders() {
+    this.categories.forEach((cat, idx) => {
+      cat.order = idx + 1;
+    });
+  }
+
+  async saveNewCategoryOrder() {
+    this.isSavingOrder = true;
+    try {
+      const batch = writeBatch(this.firestore);
+      
+      this.categories.forEach(cat => {
+        const docRef = doc(this.firestore, `categories/${cat.id}`);
+        batch.update(docRef, { order: cat.order });
+      });
+
+      await batch.commit();
+      await this.dataStore.reloadCategories(this.branchId); // 🔥 Actualizamos RAM
+      alert('✅ Nuevo orden guardado. Los cajeros ya verán el menú actualizado.');
+    } catch (error) {
+      console.error('Error guardando el orden:', error);
+      alert('❌ Error al guardar el orden. Intenta de nuevo.');
+    } finally {
+      this.isSavingOrder = false;
     }
   }
 
   // ==========================================
-  // PRODUCTOS
+  // PRODUCTOS (AHORA SINCRONIZADOS CON RAM)
   // ==========================================
   getEmptyProduct() { return { name: '', price: 0, category: '', stock: -1, branchId: this.branchId, variations: [], flavorCount: 0 }; }
-
-  async loadProducts() { this.products = await this.adminService.getProducts(this.branchId); }
 
   openProductModal(prod?: any) {
     this.editingProduct = prod ? JSON.parse(JSON.stringify(prod)) : this.getEmptyProduct();
@@ -198,13 +251,13 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     if (!this.editingProduct.name || !this.editingProduct.category) return alert("Nombre y Categoría requeridos");
     await this.adminService.saveProduct(this.editingProduct);
     this.showProductModal = false;
-    this.loadProducts();
+    await this.dataStore.reloadProducts(this.branchId); // 🔥 Actualizamos RAM
   }
 
   async deleteProduct(id: string) {
     if (confirm("¿Eliminar producto?")) {
       await this.adminService.deleteProduct(id);
-      this.loadProducts();
+      await this.dataStore.reloadProducts(this.branchId); // 🔥 Actualizamos RAM
     }
   }
 
@@ -238,10 +291,8 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   // ==========================================
-  // EXTRAS
+  // EXTRAS (AHORA SINCRONIZADOS CON RAM)
   // ==========================================
-  async loadExtras() { this.extras = await this.adminService.getExtras(this.branchId); }
-
   openExtraModal(extra?: any) {
     if (extra) {
       this.editingExtra = { ...extra };
@@ -269,13 +320,13 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     if (!this.editingExtra.name) return alert("El nombre es obligatorio.");
     await this.adminService.saveExtra(this.editingExtra);
     this.showExtraModal = false;
-    this.loadExtras();
+    await this.dataStore.reloadExtras(this.branchId); // 🔥 Actualizamos RAM
   }
 
   async deleteExtra(extra: any) {
     if (confirm("¿Eliminar este extra?")) {
       await this.adminService.deleteExtra(extra.id, extra._collection);
-      this.loadExtras();
+      await this.dataStore.reloadExtras(this.branchId); // 🔥 Actualizamos RAM
     }
   }
 
@@ -356,11 +407,9 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     if (!confirm("¿CONFIRMAR SINCRONIZACIÓN TOTAL?\nSe subirán productos, categorías y extras a la Web para que los clientes puedan pedir.")) return;
 
     this.isSyncing = true;
-    const MI_BRAND_ID = "pizza_family"; // Cambia esto si manejas multimarca
+    const MI_BRAND_ID = "pizza_family";
 
     try {
-      // ⚠️ NOTA: Estamos usando this.firestore local. Si en el futuro DeliFlash usa 
-      // una base de datos 100% separada, aquí inyectarías ese segundo Firestore.
       const batch = writeBatch(this.firestore);
       let totalOps = 0;
 
@@ -379,7 +428,6 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
         snapshot.forEach(docLocal => {
           const data = docLocal.data();
-          // Guardamos en la nube centralizada usando prefijo "marketplace_" (o como lo manejes)
           const docRefCentral = doc(this.firestore, `marketplace_${colName}`, docLocal.id);
 
           const dataEspejo = {

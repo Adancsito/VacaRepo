@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Firestore, collection, query, where, collectionData, getDocs } from '@angular/fire/firestore';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators'; // 🔥 IMPORTACIÓN NUEVA PARA EL ORDENAMIENTO
 
 @Injectable({
   providedIn: 'root'
@@ -11,13 +12,23 @@ export class MenuService {
   constructor() { }
 
   // ==========================================
-  // CATEGORÍAS EN TIEMPO REAL
+  // CATEGORÍAS EN TIEMPO REAL (AHORA ORDENADAS)
   // ==========================================
   getCategories(branchId: string): Observable<any[]> {
     const catRef = collection(this.firestore, 'categories');
     const q = query(catRef, where('branchId', '==', branchId));
-    // Devuelve un Observable para que el POS se actualice solo si agregas algo
-    return collectionData(q, { idField: 'id' });
+    
+    // Devuelve un Observable ordenado por el campo 'order'
+    return collectionData(q, { idField: 'id' }).pipe(
+      map(categories => {
+        return categories.sort((a: any, b: any) => {
+          // Si no tienen 'order', las manda al final (999) para no romper categorías viejas
+          const orderA = a.order !== undefined ? a.order : 999;
+          const orderB = b.order !== undefined ? b.order : 999;
+          return orderA - orderB;
+        });
+      })
+    );
   }
 
   // ==========================================
