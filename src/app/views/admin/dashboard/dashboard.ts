@@ -67,7 +67,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   // --- PERSONAL ---
   staff: any[] = [];
   showStaffModal = false;
-  editingStaff: any = { name: '', pass: '', role: 'waiter', branchId: this.branchId };
+  editingStaff: any = { name: '', lastName: '', dni: '', pass: '', role: 'waiter', branchId: this.branchId };
 
   // --- EXTRAS ---
   extras: any[] = [];
@@ -272,12 +272,43 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   async loadStaff() { this.staff = await this.adminService.getStaff(this.branchId); }
 
   openStaffModal(person?: any) {
-    this.editingStaff = person ? { ...person } : { name: '', pass: '', role: 'waiter', branchId: this.branchId };
+    this.editingStaff = person ? { ...person } : { name: '', lastName: '', dni: '', pass: '', role: 'waiter', branchId: this.branchId };
     this.showStaffModal = true;
   }
 
   async saveStaff() {
-    if (!this.editingStaff.name || !this.editingStaff.pass) return alert("Nombre y contraseña son obligatorios.");
+    const nameRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]{2,50}$/;
+    const pinRegex = /^\d{4,8}$/;
+    const dniRegex = /^\d{8}$/;
+
+    const name = (this.editingStaff.name || '').trim();
+    const lastName = (this.editingStaff.lastName || '').trim();
+    const dni = (this.editingStaff.dni || '').trim();
+    const pass = (this.editingStaff.pass || '').toString().trim();
+
+    if (!nameRegex.test(name)) {
+      return alert("El nombre debe tener entre 2 y 50 letras (solo letras, sin números ni símbolos).");
+    }
+    if (!nameRegex.test(lastName)) {
+      return alert("El apellido debe tener entre 2 y 50 letras (solo letras, sin números ni símbolos).");
+    }
+    if (!dniRegex.test(dni)) {
+      return alert("El DNI debe tener exactamente 8 dígitos numéricos.");
+    }
+    if (!pinRegex.test(pass)) {
+      return alert("El PIN debe tener entre 4 y 8 dígitos numéricos.");
+    }
+
+    const dniDuplicado = this.staff.some(p => p.dni === dni && p.id !== this.editingStaff.id);
+    if (dniDuplicado) {
+      return alert("Ya existe un usuario registrado con ese DNI.");
+    }
+
+    this.editingStaff.name = name;
+    this.editingStaff.lastName = lastName;
+    this.editingStaff.dni = dni;
+    this.editingStaff.pass = pass;
+
     await this.adminService.saveStaff(this.editingStaff);
     this.showStaffModal = false;
     this.loadStaff();

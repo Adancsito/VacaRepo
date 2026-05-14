@@ -191,6 +191,8 @@
                     <thead>
                         <tr>
                             <th>Nombre</th>
+                            <th>Apellido</th>
+                            <th>DNI</th>
                             <th>Rol</th>
                             <th>Contraseña (PIN)</th>
                             <th>Acciones</th>
@@ -199,6 +201,8 @@
                     <tbody>
                         <tr *ngFor="let person of staff">
                             <td>{{ person.name }}</td>
+                            <td>{{ person.lastName || '-' }}</td>
+                            <td>{{ person.dni || '-' }}</td>
                             <td><span class="badge" [ngClass]="person.role">{{ person.role | uppercase }}</span></td>
                             <td>{{ person.pass }}</td>
                             <td><button class="btn-edit" (click)="openStaffModal(person)">✏️</button><button
@@ -418,10 +422,22 @@
                     (click)="showStaffModal = false">X</button>
             </div>
             <div class="modal-body">
-                <div class="input-group"><label>Nombre de Usuario</label><input type="text"
-                        [(ngModel)]="editingStaff.name" placeholder="Ej: Juan"></div>
-                <div class="input-group"><label>Contraseña (PIN)</label><input type="text"
-                        [(ngModel)]="editingStaff.pass" placeholder="Ej: 1234"></div>
+                <div class="input-group">
+                    <label>Nombre <small class="text-muted">(2–50 letras)</small></label>
+                    <input type="text" [(ngModel)]="editingStaff.name" placeholder="Ej: Juan" maxlength="50">
+                </div>
+                <div class="input-group">
+                    <label>Apellido <small class="text-muted">(2–50 letras)</small></label>
+                    <input type="text" [(ngModel)]="editingStaff.lastName" placeholder="Ej: Pérez" maxlength="50">
+                </div>
+                <div class="input-group">
+                    <label>DNI <small class="text-muted">(8 dígitos, único por usuario)</small></label>
+                    <input type="text" [(ngModel)]="editingStaff.dni" placeholder="Ej: 12345678" maxlength="8">
+                </div>
+                <div class="input-group">
+                    <label>PIN / Contraseña <small class="text-muted">(4–8 dígitos numéricos)</small></label>
+                    <input type="text" [(ngModel)]="editingStaff.pass" placeholder="Ej: 1234" maxlength="8">
+                </div>
                 <div class="input-group"><label>Rol</label><select [(ngModel)]="editingStaff.role">
                         <option value="waiter">Cajero / Mesero</option>
                         <option value="admin">Administrador (Dueño)</option>
