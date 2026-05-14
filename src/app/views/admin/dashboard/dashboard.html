@@ -171,7 +171,7 @@
                     <tbody>
                         <tr *ngFor="let extra of extras">
                             <td>{{ extra.name }}</td>
-                            <td><span class="badge">{{ extra._collection.replace('extras_', '') }}</span></td>
+                            <td><span class="badge">{{ extra._collection?.replace('extras_', '') || extra.type }}</span></td>
                             <td>S/ {{ extra.price | number:'1.2-2' }}</td>
                             <td>{{ extra.targetCategories?.join(', ') || 'Todas' }}</td>
                             <td><button class="btn-edit" (click)="openExtraModal(extra)">✏️</button><button

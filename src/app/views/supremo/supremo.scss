@@ -1,278 +1,250 @@
-/* Variables y Tema base oscuro/ejecutivo */
-$bg-color: var(--app-bg, #0f172a);
-$bg-card: var(--app-bg-card, #1e293b);
-$border-color: var(--app-border, #334155);
-$text-main: var(--app-text-main, #f8fafc);
-$text-muted: var(--app-text-muted, #94a3b8);
-$primary: var(--brand-primary, #ff9800);
-$danger: var(--brand-danger, #ef4444);
+/* Variables Premium - Modo Ejecutivo Oscuro */
+$bg-color: #0b1120;
+$bg-card: #151e2f;
+$bg-card-hover: #1e293b;
+$border-color: #334155;
+$text-main: #f8fafc;
+$text-muted: #94a3b8;
+$primary: #ff9800; /* Mantenemos el naranja poder para este panel */
+$primary-glow: rgba(255, 152, 0, 0.35);
+$danger: #ef4444;
+$success: #10b981;
 
-.supremo-container {
-  min-height: 100vh;
-  background-color: $bg-color;
-  color: $text-main;
-  font-family: 'Segoe UI', Roboto, sans-serif;
-  display: flex;
-  flex-direction: column;
+/* 🔥 LA SOLUCIÓN AL SCROLL COMPATIBLE CON TU GLOBAL */
+:host {
+  display: block;
+  width: 100%;
+  height: 100%; /* Respeta tu app-root */
 }
 
-/* CABECERA */
+.supremo-container {
+  /* Se adapta al main-container de tu app */
+  width: 100%; 
+  height: 100vh;
+  overflow-y: auto; /* 🔥 Permiso explícito de scroll */
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch; /* Fluidez nativa en móviles */
+  
+  background-color: $bg-color;
+  color: $text-main;
+  font-family: 'Montserrat', sans-serif; /* Usando tu fuente global */
+  padding-bottom: 5rem; /* Espacio extra al final para que el scroll no choque abajo */
+}
+
+/* CABECERA (Afilada y Seria) */
 .supremo-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.5rem 2rem;
-  background-color: $bg-card;
+  padding: 1.2rem 2rem;
+  background-color: rgba($bg-card, 0.9);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid $border-color;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  position: sticky;
+  top: 0;
+  z-index: 100;
 
   .brand-area {
     display: flex;
     align-items: center;
     gap: 1rem;
 
-    .icon {
-      font-size: 2.5rem;
+    .icon-glow {
+      background: linear-gradient(135deg, rgba($primary, 0.2), transparent);
+      padding: 10px;
+      border-radius: 2px; /* CERO CURVAS */
+      border: 1px solid rgba($primary, 0.4);
+      box-shadow: 0 0 15px $primary-glow; /* Brillo Neón */
+      .icon { font-size: 2rem; }
     }
 
     .brand-text {
-      h2 {
-        margin: 0;
-        font-size: 1.8rem;
-        font-weight: 800;
-        letter-spacing: -0.5px;
-        .highlight { color: $primary; }
-      }
-      p {
-        margin: 2px 0 0 0;
-        font-size: 0.9rem;
-        color: $text-muted;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-      }
+      h2 { margin: 0; font-size: 1.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; .highlight { color: $primary; } }
+      p { margin: 2px 0 0 0; font-size: 0.85rem; color: $text-muted; }
     }
   }
 
   .header-actions {
     display: flex;
-    gap: 1rem;
+    align-items: center;
+    gap: 1.5rem;
+
+    .status-badge {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.85rem; color: $success; font-weight: 700; text-transform: uppercase;
+      background: rgba($success, 0.1); padding: 5px 12px; 
+      border-radius: 2px;
+      border: 1px solid rgba($success, 0.3);
+      .pulse {
+        width: 8px; height: 8px; background: $success; border-radius: 50%;
+        animation: pulseAnim 2s infinite;
+      }
+    }
 
     button {
-      padding: 0.6rem 1.2rem;
-      border-radius: 8px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-      border: 1px solid $border-color;
-      background-color: transparent;
-      color: $text-main;
-
-      &:hover:not(:disabled) {
-        transform: translateY(-2px);
-      }
-      &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
-
-      &.btn-refresh {
-        background-color: rgba($primary, 0.1);
-        border-color: rgba($primary, 0.3);
-        color: $primary;
-        &:hover { background-color: rgba($primary, 0.2); }
-      }
-
-      &.btn-logout {
-        &:hover { background-color: $danger; color: white; border-color: $danger; }
-      }
+      padding: 0.6rem 1.2rem; border-radius: 2px; font-weight: 700; cursor: pointer; transition: 0.2s;
+      border: 1px solid $border-color; background: transparent; color: $text-main; text-transform: uppercase; font-size: 0.85rem;
+      display: flex; align-items: center; gap: 5px;
+      &:hover:not(:disabled) { transform: translateY(-2px); }
+      &.btn-refresh { border-color: rgba($primary, 0.5); color: $primary; &:hover { background: rgba($primary, 0.15); box-shadow: 0 0 10px $primary-glow; } }
+      &.btn-logout { &:hover { background: $danger; border-color: $danger; color: white; box-shadow: 0 0 10px rgba($danger, 0.4); } }
     }
   }
 }
 
-/* CONTENIDO PRINCIPAL */
+/* CONTENIDO */
 .dashboard-content {
-  flex: 1;
   padding: 2rem;
-  overflow-y: auto;
   max-width: 1400px;
   margin: 0 auto;
-  width: 100%;
-  box-sizing: border-box;
 }
 
-/* SECCIÓN KPIs GLOBALES */
-.kpi-section {
+/* 1. KPIs GLOBALES */
+.kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 1.5rem;
-  margin-bottom: 3rem;
+  margin-bottom: 2rem;
 
   .kpi-card {
-    background-color: $bg-card;
-    border: 1px solid $border-color;
-    border-radius: 16px;
-    padding: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-
+    background-color: $bg-card; border: 1px solid $border-color; 
+    border-radius: 2px; /* CERO CURVAS */
+    padding: 1.5rem; display: flex; align-items: center; gap: 1.2rem;
+    
     .kpi-icon {
-      font-size: 3rem;
-      background: rgba(255,255,255,0.05);
-      width: 70px;
-      height: 70px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      border-radius: 16px;
+      font-size: 2.5rem; background: rgba(255,255,255,0.05); width: 60px; height: 60px;
+      display: flex; justify-content: center; align-items: center; border-radius: 2px;
+      border: 1px solid rgba(255,255,255,0.1);
     }
-
+    
     .kpi-data {
-      p { margin: 0; color: $text-muted; font-size: 0.95rem; font-weight: 600; text-transform: uppercase; }
-      h3 { margin: 5px 0 0 0; font-size: 2.2rem; font-weight: 900; }
+      p { margin: 0; color: $text-muted; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+      h3 { margin: 5px 0 0 0; font-size: 1.8rem; font-weight: 800; }
     }
 
     &.master-kpi {
-      background: linear-gradient(135deg, rgba($primary, 0.1) 0%, rgba($bg-card, 1) 100%);
-      border-color: rgba($primary, 0.4);
-      .kpi-icon { background: rgba($primary, 0.2); }
+      background: linear-gradient(135deg, rgba($primary, 0.15) 0%, $bg-card 100%);
+      border-color: rgba($primary, 0.6); 
+      box-shadow: 0 0 25px $primary-glow; /* Brillo de Poder */
+      .kpi-icon { background: rgba($primary, 0.2); border-color: rgba($primary, 0.5); }
       .kpi-data h3 { color: $primary; }
+    }
+
+    &.breakdown-card {
+      flex-direction: column; align-items: stretch; justify-content: center; gap: 10px;
+      .breakdown-item { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+      .breakdown-divider { height: 1px; background: $border-color; }
+      .label { color: $text-muted; font-size: 0.9rem; text-transform: uppercase; }
+      .value { font-size: 1.1rem; color: $text-main; }
     }
   }
 }
 
-/* SECCIÓN RANKING DE SUCURSALES */
-.ranking-section {
+/* 2. LAYOUT PRINCIPAL */
+.main-layout {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 2rem;
+  align-items: start;
+
   .section-title {
     margin-bottom: 1.5rem;
-    h2 { margin: 0; font-size: 1.5rem; color: $text-main; }
-    p { margin: 5px 0 0 0; color: $text-muted; font-size: 0.95rem; }
+    h2 { margin: 0; font-size: 1.4rem; color: $text-main; display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 800;}
+    p { margin: 5px 0 0 0; color: $text-muted; font-size: 0.9rem; }
   }
+}
 
-  .branch-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 1.5rem;
-  }
-
+/* RANKING TARJETAS */
+.branch-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;
+  
   .branch-card {
-    background-color: $bg-card;
-    border: 1px solid $border-color;
-    border-radius: 16px;
+    background: $bg-card; border: 1px solid $border-color; 
+    border-radius: 2px;
     padding: 1.5rem;
-    transition: transform 0.2s, box-shadow 0.2s;
-    position: relative;
-    overflow: hidden;
-
-    &:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-      border-color: rgba($primary, 0.5);
+    transition: 0.2s ease; position: relative;
+    
+    &:hover { transform: translateY(-4px); background: $bg-card-hover; border-color: rgba($primary, 0.6); box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    
+    &.is-first {
+      background: linear-gradient(180deg, rgba(#fbbf24, 0.08) 0%, $bg-card 100%);
+      border-top: 3px solid #fbbf24;
+      box-shadow: 0 0 15px rgba(#fbbf24, 0.15);
     }
 
     .card-header {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-
+      display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;
       .rank-badge {
-        width: 35px;
-        height: 35px;
-        border-radius: 50%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        font-weight: 900;
-        font-size: 1.1rem;
-        background-color: #334155;
-        color: white;
-
-        &.gold { background-color: #fbbf24; color: #78350f; box-shadow: 0 0 10px rgba(#fbbf24, 0.5); }
-        &.silver { background-color: #94a3b8; color: #0f172a; }
-        &.bronze { background-color: #b45309; color: white; }
+        width: 32px; height: 32px; border-radius: 2px; 
+        display: flex; justify-content: center; align-items: center;
+        font-weight: 800; font-size: 1rem; background: #334155; color: white;
+        &.gold { background: #fbbf24; color: #78350f; box-shadow: 0 0 12px rgba(#fbbf24, 0.5); }
+        &.silver { background: #e2e8f0; color: #0f172a; }
+        &.bronze { background: #b45309; color: white; }
       }
-
-      .branch-name {
-        margin: 0;
-        font-size: 1.3rem;
-        font-weight: 700;
-      }
+      .branch-name { margin: 0; font-size: 1.1rem; font-weight: 800; color: $text-main; text-transform: uppercase; letter-spacing: 1px; }
     }
 
     .card-body {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-
-      .metric {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-
-        .label { color: $text-muted; font-size: 0.95rem; font-weight: 600; }
-        .value { font-size: 1.4rem; font-weight: 800; }
-        .text-primary { color: $primary; font-size: 1.6rem; }
+      margin-bottom: 1rem;
+      .metric-main {
+        font-size: 1.6rem; font-weight: 800; color: $primary; margin-bottom: 8px;
+      }
+      .metric-row {
+        display: flex; justify-content: space-between; font-size: 0.85rem; color: $text-muted;
+        background: rgba(0,0,0,0.3); padding: 8px; border-radius: 2px; border: 1px solid rgba(255,255,255,0.05);
+        b { color: $text-main; }
       }
     }
 
     .progress-container {
-      width: 100%;
-      height: 6px;
-      background-color: rgba(0,0,0,0.2);
-      border-radius: 3px;
-      overflow: hidden;
-
-      .progress-bar {
-        height: 100%;
-        background-color: $primary;
-        border-radius: 3px;
-        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
-      }
+      width: 100%; height: 4px; background: rgba(0,0,0,0.4); overflow: hidden;
+      .progress-bar { height: 100%; background: $primary; transition: width 1s; box-shadow: 0 0 5px $primary; }
     }
   }
 }
 
-/* LOADER (Reutilizado) */
-.global-loading-overlay {
-  position: fixed;
-  top: 0; left: 0; width: 100vw; height: 100vh;
-  background-color: rgba($bg-color, 0.9);
-  z-index: 9999;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  backdrop-filter: blur(5px);
+/* FEED EN VIVO */
+.feed-section {
+  background: $bg-card; border: 1px solid $border-color; 
+  border-radius: 2px;
+  padding: 1.5rem;
   
-  h2 { margin-top: 20px; color: $text-main; font-weight: 500; font-size: 1.2rem; }
-  
-  .loader-spinner {
-    width: 60px; height: 60px;
-    border: 5px solid rgba($primary, 0.2);
-    border-top-color: $primary;
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
+  .feed-list {
+    display: flex; flex-direction: column; gap: 8px;
+    
+    .feed-empty { text-align: center; color: $text-muted; padding: 20px; font-style: italic; }
+    
+    .feed-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 15px;
+      padding: 12px; border-radius: 2px; background: rgba(0,0,0,0.2); border: 1px solid transparent; border-left: 3px solid $border-color;
+      transition: 0.2s;
+      
+      &:hover { background: rgba(0,0,0,0.4); border-color: $border-color; border-left-color: $primary; }
+      
+      .feed-time { font-size: 0.8rem; font-weight: 800; color: $primary; width: 40px; }
+      .feed-info {
+        flex: 1;
+        .feed-branch { font-weight: 800; font-size: 0.95rem; color: $text-main; text-transform: uppercase; }
+        .feed-order { font-size: 0.8rem; color: $text-muted; margin-top: 2px; font-weight: 500;}
+      }
+      .feed-total { font-weight: 800; color: $success; font-size: 1.1rem; }
+    }
   }
 }
 
+@keyframes pulseAnim { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba($success, 0.7); } 70% { transform: scale(1); box-shadow: 0 0 0 6px rgba($success, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba($success, 0); } }
+
+/* LOADER */
+.global-loading-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba($bg-color, 0.95); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(5px); h2 { margin-top: 20px; color: $text-main; font-weight: 800; font-size: 1.2rem; text-transform: uppercase; letter-spacing: 2px;} .loader-spinner { width: 60px; height: 60px; border: 4px solid rgba($primary, 0.2); border-top-color: $primary; border-radius: 50%; animation: spin 1s linear infinite; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* RESPONSIVE */
-@media (max-width: 768px) {
-  .supremo-header {
-    flex-direction: column;
-    gap: 1rem;
-    align-items: flex-start;
-    padding: 1rem;
-  }
-  
-  .dashboard-content {
-    padding: 1rem;
-  }
+@media (max-width: 1024px) {
+  .main-layout { grid-template-columns: 1fr; }
+}
 
-  .kpi-section .kpi-card {
-    padding: 1rem;
-    .kpi-icon { width: 50px; height: 50px; font-size: 2rem; }
-    .kpi-data h3 { font-size: 1.8rem; }
-  }
+@media (max-width: 768px) {
+  .supremo-header { flex-direction: column; align-items: stretch; padding: 1rem; .header-actions { flex-wrap: wrap; justify-content: space-between; .status-badge { width: 100%; justify-content: center; margin-bottom: 5px; } } }
+  .dashboard-content { padding: 1rem; }
 }

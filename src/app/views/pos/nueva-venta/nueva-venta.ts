@@ -7,10 +7,11 @@ import { OrderService } from '../../../services/order';
 import { PrintService } from '../../../services/print';
 import { CashRegisterService } from '../../../services/cash-register';
 import { AdminService } from '../../../services/admin';
-import { DataStoreService } from '../../../services/data-store.service'; // 🔥 IMPORTAMOS EL CEREBRO CENTRAL
+import { DataStoreService } from '../../../services/data-store.service'; 
+import { DeliflashService } from '../../../services/deliflash.service'; // 🔥 IMPORTAMOS EL PUENTE WEB
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { Firestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot } from '@angular/fire/firestore';
+import { Firestore, collection, query, where, getDocs, doc, updateDoc } from '@angular/fire/firestore';
 import { App } from '@capacitor/app';
 
 @Component({
@@ -28,17 +29,17 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   private printService = inject(PrintService);
   private cashRegisterService = inject(CashRegisterService);
   private adminService = inject(AdminService);
-  private dataStore = inject(DataStoreService); // 🔥 INYECTAMOS EL CEREBRO
+  private dataStore = inject(DataStoreService); 
+  private deliflashService = inject(DeliflashService); // 🔥 INYECTAMOS EL SERVICIO
 
   branchId = this.authService.getBranchId();
   activeShift: any = null;
   isLoadingShift = true;
 
   isAdmin: boolean = this.authService.isSupervisor();
-  // 🔥 NUEVO ESTADO PARA LA PESTAÑA DELIFLASH
+  
   currentTab: 'active' | 'deliflash' | 'history' = 'active'; 
   
-  // 🔥 OBSERVABLES SEPARADOS PARA EN CURSO Y DELIFLASH
   activeOrders$!: Observable<any[]>;
   deliFlashOrders$!: Observable<any[]>;
   completedOrders$!: Observable<any[]>;
@@ -48,7 +49,6 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
 
   isBottomSheetOpen = false;
   
-  // ⚡ LECTURA INSTANTÁNEA DESDE LA RAM (Adiós Firebase)
   categories$ = this.dataStore.categories$; 
   products$!: Observable<any[]>;
   
@@ -85,13 +85,11 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
 
   editingCartItemIndex: number | null = null;
 
-  // 🔥 CONFIGURACIÓN DE DELIFLASH
   deliFlashEnabled = false;
-  private deliFlashListenerUnsubscribe: any = null;
-  private readonly BRAND_ID = 'pizza_family'; 
+  isDeliFlashPayment = false;
+  deliFlashComment = '';
 
   async ngOnInit() {
-    // ⚡ Disparamos la carga en RAM por si el cajero recargó la página (F5) directamente aquí
     this.dataStore.loadAllData(this.branchId);
 
     await this.cargarExtrasDirectamente();
@@ -106,18 +104,18 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     }
 
     if (this.deliFlashEnabled) {
-      this.iniciarPuenteDeliFlash();
+      // 🔥 DELEGAMOS EL INICIO DEL PUENTE AL SERVICIO
+      this.deliflashService.iniciarPuente(this.branchId);
     }
 
-    // 🔥 LAS COMANDAS SIGUEN LEYÉNDOSE EN TIEMPO REAL (Esto no usa RAM para no perder pedidos)
     const allActive$ = this.orderService.getActiveOrders(this.branchId);
     
     this.activeOrders$ = allActive$.pipe(
-      map(orders => orders.filter(o => o.confirmado !== false)) 
+      map(orders => orders.filter(o => !o.id_externo))
     );
 
     this.deliFlashOrders$ = allActive$.pipe(
-      map(orders => orders.filter(o => o.confirmado === false)) 
+      map(orders => orders.filter(o => !!o.id_externo))
     );
 
     this.cashRegisterService.activeShift$.subscribe(shift => {
@@ -168,70 +166,13 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     App.removeAllListeners();
-    if (this.deliFlashListenerUnsubscribe) {
-      this.deliFlashListenerUnsubscribe();
-    }
+    // 🔥 DELEGAMOS LA DESTRUCCIÓN AL SERVICIO
+    this.deliflashService.detenerPuente();
   }
 
   // ==========================================
-  // 🛵 LÓGICA DELIFLASH (PUENTE)
+  // 🛵 LÓGICA DELIFLASH (PUENTE REFACTORIZADO)
   // ==========================================
-  iniciarPuenteDeliFlash() {
-    console.log(`📡 CONEXION: Iniciando puente DeliFlash para sede ${this.branchId}...`);
-    
-    const qBridge = query(
-      collection(this.firestore, "marketplace_orders"),
-      where("businessId", "==", this.BRAND_ID),
-      where("estado", "==", "PENDIENTE")
-    );
-
-    this.deliFlashListenerUnsubscribe = onSnapshot(qBridge, (snapshot) => {
-      snapshot.docChanges().forEach(async (change) => {
-        if (change.type === "added") {
-          const pedidoWeb: any = change.doc.data();
-          const pedidoIdWeb = change.doc.id;
-
-          console.log("🔔 ¡LLEGÓ PEDIDO WEB!", pedidoWeb);
-
-          const orderData: any = {
-            waiter: "WEB DELIVERY",
-            table: "Delivery Web",
-            type: "delivery",
-            status: "open",
-            clientName: pedidoWeb.cliente?.nombre || "Sin nombre",
-            clientPhone: pedidoWeb.cliente?.telefono,
-            address: pedidoWeb.delivery?.direccion,
-            note: pedidoWeb.cliente?.nota,
-            items: pedidoWeb.items.map((i: any, index: number) => ({
-              id: i.product?.id || 'web-item',
-              name: i.product?.name,
-              price: i.subtotal,
-              note: i.note || '',
-              qty: i.quantity,
-              order: index + 1
-            })),
-            total: pedidoWeb.pagos?.total || 0,
-            createdAt: new Date(),
-            branchId: this.branchId,
-            id_externo: pedidoIdWeb,
-            confirmado: false 
-          };
-
-          try {
-            await this.orderService.createOrder(orderData);
-            
-            await updateDoc(doc(this.firestore, "marketplace_orders", pedidoIdWeb), {
-              estado: "RECIBIDO_EN_POS"
-            });
-            
-            alert(`🔔 ¡Nuevo Pedido DeliFlash de ${orderData.clientName}!`);
-          } catch (e) {
-            console.error("Error insertando pedido web:", e);
-          }
-        }
-      });
-    });
-  }
 
   async confirmarPedidoWeb(order: any) {
     if (this.isProcessing) return;
@@ -239,13 +180,8 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     
     this.isProcessing = true;
     try {
-      await updateDoc(doc(this.firestore, `orders/${order.id}`), { confirmado: true });
-      
-      if (order.id_externo) {
-        await updateDoc(doc(this.firestore, "marketplace_orders", order.id_externo), {
-          estado: "EN_COCINA"
-        });
-      }
+      // 🔥 EL SERVICIO SE ENCARGA DE ACTUALIZAR LOCAL Y NUBE
+      await this.deliflashService.confirmarPedidoWeb(order.id, order.id_externo);
 
       await this.printService.printKitchen(order);
       
@@ -258,24 +194,47 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     }
   }
 
+  async agregarComentarioDeliFlash(order: any) {
+    if (this.isProcessing || !this.deliFlashComment.trim()) return;
+    this.isProcessing = true;
+    try {
+      const orderRef = doc(this.firestore, `orders/${order.id}`);
+      await updateDoc(orderRef, { kitchenNote: this.deliFlashComment.trim() });
+      this.closeOrderFocus();
+    } catch (e) {
+      alert("Error al guardar el comentario.");
+    } finally {
+      this.isProcessing = false;
+    }
+  }
+
+  async marcarListoParaMotorizado(order: any) {
+    if (this.isProcessing || !order.id_externo) return;
+    if (!confirm("¿Marcar como listo? El motorizado será notificado para recoger.")) return;
+    this.isProcessing = true;
+    try {
+      await this.deliflashService.marcarListoParaMotorizado(order.id_externo);
+      this.closeOrderFocus();
+    } catch (e) {
+      console.error(e);
+      alert("Error al notificar al motorizado.");
+    } finally {
+      this.isProcessing = false;
+    }
+  }
+
   async rechazarPedidoWeb(order: any) {
     if (this.isProcessing) return;
-    const motivo = prompt("Motivo del rechazo (se le mostrará al cliente):");
-    if (motivo === null) return;
+    const motivo = prompt("Motivo del rechazo (obligatorio — se mostrará al cliente):");
+    if (motivo === null || !motivo.trim()) {
+      alert("Debes escribir un motivo para rechazar el pedido.");
+      return;
+    }
     
     this.isProcessing = true;
     try {
-      await updateDoc(doc(this.firestore, `orders/${order.id}`), { 
-        status: 'cancelled',
-        motivo: motivo || 'No especificado'
-      });
-      
-      if (order.id_externo) {
-        await updateDoc(doc(this.firestore, "marketplace_orders", order.id_externo), {
-          estado: "CANCELADO",
-          motivo_rechazo: motivo || 'No especificado'
-        });
-      }
+      // 🔥 EL SERVICIO SE ENCARGA DE CANCELAR LOCAL Y NUBE
+      await this.deliflashService.rechazarPedidoWeb(order.id, order.id_externo, motivo);
       
       this.closeOrderFocus();
     } catch (e) {
@@ -286,12 +245,14 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     }
   }
 
-  // ⚡ AHORA LOS EXTRAS SE LEEN DE LA RAM AL INSTANTE
+  // ==========================================
+  // LÓGICA NORMAL DEL POS
+  // ==========================================
+
   async cargarExtrasDirectamente() {
     this.dataStore.extras$.subscribe(extras => {
       if (!extras) return;
       
-      // Filtramos usando '_collection' o 'type' para asegurar compatibilidad
       this.dbFlavors = extras.filter(e => (e._collection === 'extras_flavors' || e.type === 'sabor') && e.active !== false);
       this.dbCreams = extras.filter(e => (e._collection === 'extras_creams' || e.type === 'crema') && e.active !== false);
       this.dbAddons = extras.filter(e => (e._collection === 'extras_addons' || e.type === 'adicional') && e.active !== false);
@@ -324,12 +285,11 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   }
 
   setTab(tab: 'active' | 'deliflash' | 'history') { this.currentTab = tab; }
-  openOrderFocus(order: any) { this.focusedOrder = order; }
-  closeOrderFocus() { this.focusedOrder = null; }
+  openOrderFocus(order: any) { this.focusedOrder = order; this.deliFlashComment = order.kitchenNote || ''; }
+  closeOrderFocus() { this.focusedOrder = null; this.deliFlashComment = ''; }
   openNewOrder() { this.isBottomSheetOpen = true; }
   closeNewOrder() { this.isBottomSheetOpen = false; this.selectedCategory = null; this.cart = []; this.editingOrderId = null; }
   
-  // ⚡ FILTRADO INSTANTÁNEO EN RAM (0.01 segundos)
   selectCategory(category: any) { 
     this.selectedCategory = category; 
     this.products$ = this.dataStore.products$.pipe(
@@ -537,8 +497,8 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     }
   }
 
-  openPaymentModal(order: any) { this.closeOrderFocus(); this.selectedOrderToPay = order; this.paymentClientName = order.clientName !== 'Varios' ? order.clientName : ''; }
-  closePaymentModal() { this.selectedOrderToPay = null; this.paymentClientName = ''; }
+  openPaymentModal(order: any) { this.closeOrderFocus(); this.selectedOrderToPay = order; this.paymentClientName = order.clientName !== 'Varios' ? order.clientName : ''; this.isDeliFlashPayment = !!order.id_externo; }
+  closePaymentModal() { this.selectedOrderToPay = null; this.paymentClientName = ''; this.isDeliFlashPayment = false; }
 
   async processPayment(method: string) {
     if (!this.selectedOrderToPay || this.isProcessing) return;

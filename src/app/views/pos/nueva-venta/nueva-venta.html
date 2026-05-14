@@ -44,28 +44,53 @@
         <ng-container *ngIf="currentTab === 'deliflash'">
           <ng-container *ngIf="deliFlashOrders$ | async as webOrders">
             <div class="ultra-compact-grid" *ngIf="webOrders.length > 0; else noWebOrders">
-              
-              <div class="ultra-compact-card" *ngFor="let order of webOrders" style="border-left: 5px solid #E91E63;">
-                <div class="uc-clickable" (click)="openOrderFocus(order)">
-                  <div class="uc-header">
-                    <span class="uc-title" style="color: #E91E63;">📲 PEDIDO WEB</span>
+
+              <ng-container *ngFor="let order of webOrders">
+
+                <!-- PENDIENTE: esperando aceptación -->
+                <div *ngIf="order.confirmado === false" class="ultra-compact-card" style="border-left: 5px solid #E91E63;">
+                  <div class="uc-clickable" (click)="openOrderFocus(order)">
+                    <div class="uc-header">
+                      <span class="uc-title" style="color: #E91E63;">📲 PEDIDO WEB</span>
+                    </div>
+                    <div class="uc-body">
+                      <div class="uc-total">S/ {{ order.total | number:'1.2-2' }}</div>
+                      <div class="uc-meta">👤 {{ order.clientName }} • 📦 {{ order.items.length }} items</div>
+                      <div class="uc-meta" style="color: #E91E63; font-weight: bold; margin-top: 5px;">Esperando Confirmación...</div>
+                    </div>
                   </div>
-                  <div class="uc-body">
-                    <div class="uc-total">S/ {{ order.total | number:'1.2-2' }}</div>
-                    <div class="uc-meta">👤 {{ order.clientName }} • 📦 {{ order.items.length }} items</div>
-                    <div class="uc-meta" style="color: #E91E63; font-weight: bold; margin-top: 5px;">Esperando Confirmación...</div>
+                  <div class="uc-footer" style="grid-template-columns: 1fr 1fr; gap: 5px;">
+                    <button class="uc-icon-btn" style="background: #ff5252; color: white;" (click)="$event.stopPropagation(); rechazarPedidoWeb(order)">❌ RECHAZAR</button>
+                    <button class="uc-icon-btn" style="background: #4CAF50; color: white;" (click)="$event.stopPropagation(); confirmarPedidoWeb(order)">✅ ACEPTAR</button>
                   </div>
                 </div>
-                <div class="uc-footer" style="grid-template-columns: 1fr 1fr; gap: 5px;">
-                  <button class="uc-icon-btn" style="background: #ff5252; color: white;" (click)="$event.stopPropagation(); rechazarPedidoWeb(order)">❌ RECHAZAR</button>
-                  <button class="uc-icon-btn" style="background: #4CAF50; color: white;" (click)="$event.stopPropagation(); confirmarPedidoWeb(order)">✅ ACEPTAR</button>
+
+                <!-- ACEPTADO: en cocina -->
+                <div *ngIf="order.confirmado !== false" class="ultra-compact-card" style="border-left: 5px solid #FF9800;">
+                  <div class="uc-clickable" (click)="openOrderFocus(order)">
+                    <div class="uc-header">
+                      <span class="uc-title" style="color: #FF9800;">🍳 EN COCINA</span>
+                    </div>
+                    <div class="uc-body">
+                      <div class="uc-total">S/ {{ order.total | number:'1.2-2' }}</div>
+                      <div class="uc-meta">👤 {{ order.clientName }} • 📦 {{ order.items.length }} items</div>
+                      <div class="uc-meta" *ngIf="order.address" style="font-size:0.7rem; color:#aaa;">📍 {{ order.address }}</div>
+                      <div class="uc-meta" *ngIf="order.kitchenNote" style="font-size:0.7rem; color:#FF9800;">💬 {{ order.kitchenNote }}</div>
+                    </div>
+                  </div>
+                  <div class="uc-footer" style="grid-template-columns: 1fr 1fr 1fr; gap: 5px;">
+                    <button class="uc-icon-btn" (click)="$event.stopPropagation(); reimprimirCocina(order)" title="Reimprimir comanda">🖨️</button>
+                    <button class="uc-icon-btn" style="background:#FF9800;color:white;" (click)="$event.stopPropagation(); marcarListoParaMotorizado(order)" title="Listo para motorizado">🛵</button>
+                    <button class="uc-icon-btn" style="background:#2196F3;color:white;" (click)="$event.stopPropagation(); openPaymentModal(order)" title="Cobrar">💵</button>
+                  </div>
                 </div>
-              </div>
+
+              </ng-container>
 
             </div>
           </ng-container>
           <ng-template #noWebOrders>
-            <div class="empty-dashboard"><p>No hay pedidos web pendientes de confirmación.</p></div>
+            <div class="empty-dashboard"><p>No hay pedidos DeliFlash activos.</p></div>
           </ng-template>
         </ng-container>
 
@@ -183,7 +208,7 @@
             <div class="summary-box"><h2>S/ {{ selectedOrderToPay.total | number:'1.2-2' }}</h2><p><span *ngIf="selectedOrderToPay.type === 'local'">{{ selectedOrderToPay.table }}</span><span *ngIf="selectedOrderToPay.type !== 'local'">{{ selectedOrderToPay.type }}</span></p></div>
             <div class="input-group"><label>Nombre del Cliente (Opcional):</label><input type="text" [(ngModel)]="paymentClientName" placeholder="Ej: Juan Pérez"></div>
             <div class="payment-methods-grid">
-              <button class="btn-efectivo" (click)="processPayment('Efectivo')">💵 Efectivo</button>
+              <button *ngIf="!isDeliFlashPayment" class="btn-efectivo" (click)="processPayment('Efectivo')">💵 Efectivo</button>
               <button class="btn-yape" (click)="processPayment('Yape/Plin')">📱 Yape / Plin</button>
               <button class="btn-tarjeta" (click)="processPayment('Tarjeta')">💳 Tarjeta</button>
             </div>
@@ -293,17 +318,36 @@
         <div class="fc-footer">
           <div class="fc-total">TOTAL: S/ {{ focusedOrder.total | number:'1.2-2' }}</div>
           
-          <div class="fc-actions" *ngIf="focusedOrder.status === 'open' && focusedOrder.confirmado !== false">
+          <!-- Pedido normal (sin DeliFlash) -->
+          <div class="fc-actions" *ngIf="focusedOrder.status === 'open' && !focusedOrder.id_externo">
             <button class="icon-btn" (click)="editOrder(focusedOrder)">✏️ Editar</button>
             <button class="icon-btn" (click)="reimprimirCocina(focusedOrder)">🖨️ Cocina</button>
             <button class="icon-btn" (click)="imprimirPreCuenta(focusedOrder)">💲 Cuenta</button>
             <button class="pay-btn" (click)="openPaymentModal(focusedOrder)">💵 Cobrar</button>
           </div>
 
+          <!-- DeliFlash: pendiente de aceptación -->
           <div class="fc-actions" *ngIf="focusedOrder.confirmado === false" style="grid-template-columns: 1fr 1fr;">
             <button class="icon-btn" style="background: #ff5252; color: white; border:none;" (click)="rechazarPedidoWeb(focusedOrder)">❌ Rechazar</button>
             <button class="pay-btn" style="background: #4CAF50;" (click)="confirmarPedidoWeb(focusedOrder)">✅ Aceptar Pedido</button>
           </div>
+
+          <!-- DeliFlash: en cocina (aceptado) -->
+          <ng-container *ngIf="focusedOrder.id_externo && focusedOrder.confirmado !== false && focusedOrder.status === 'open'">
+            <div style="padding: 0 1rem 0.5rem;">
+              <textarea [(ngModel)]="deliFlashComment" placeholder="Nota interna para cocina..." rows="2"
+                style="width:100%; box-sizing:border-box; padding:8px; border-radius:8px; border:1px solid #444; background:#1e1e1e; color:white; resize:none; font-size:0.85rem;"></textarea>
+              <button (click)="agregarComentarioDeliFlash(focusedOrder)" [disabled]="!deliFlashComment.trim() || isProcessing"
+                style="width:100%; margin-top:4px; padding:8px; background:#555; color:white; border:none; border-radius:8px; cursor:pointer;">
+                💬 Guardar Nota
+              </button>
+            </div>
+            <div class="fc-actions" style="grid-template-columns: 1fr 1fr 1fr;">
+              <button class="icon-btn" (click)="reimprimirCocina(focusedOrder)">🖨️ Cocina</button>
+              <button class="icon-btn" style="background:#FF9800;color:white;border:none;" (click)="marcarListoParaMotorizado(focusedOrder)">🛵 Listo</button>
+              <button class="pay-btn" (click)="openPaymentModal(focusedOrder)">💵 Cobrar</button>
+            </div>
+          </ng-container>
           
           <div class="fc-actions single-action" *ngIf="focusedOrder.status === 'paid'">
              <button *ngIf="isAdmin" class="icon-btn admin-edit-btn" style="grid-column: span 1;" (click)="editPaidOrder(focusedOrder)">✏️ Reabrir</button>

@@ -29,7 +29,7 @@ export class AdminService {
 
       // 3. REGISTRAR EN EL CENTINELA CON EL SNAPSHOT COMPLETO
       await addDoc(collection(this.firestore, "audit_logs"), {
-                timestamp: Timestamp.now(),
+        timestamp: Timestamp.now(),
         user: userName,
         action: `DELETE_${entityType.toUpperCase()}`,
         details: detailString,
@@ -140,10 +140,11 @@ export class AdminService {
   }
 
   // ==========================================
-  // EXTRAS (CREMAS, ADICIONALES, TOPPINGS)
+  // EXTRAS (CREMAS, ADICIONALES, TOPPINGS, SABORES)
   // ==========================================
   async getExtras(branchId: string) {
-    const collectionsList = ['extras_creams', 'extras_addons', 'extras_toppings'];
+    // 🔥 CORRECCIÓN: Añadido 'extras_flavors' a la lista de búsqueda
+    const collectionsList = ['extras_creams', 'extras_addons', 'extras_toppings', 'extras_flavors'];
     let allExtras: any[] = [];
 
     for (const colName of collectionsList) {
@@ -159,6 +160,7 @@ export class AdminService {
     let targetCollection = 'extras_creams';
     if (data.type === 'adicional') targetCollection = 'extras_addons';
     if (data.type === 'topping') targetCollection = 'extras_toppings';
+    if (data.type === 'sabor') targetCollection = 'extras_flavors'; // 🔥 CORRECCIÓN: Mapeo de Sabores añadido
 
     if (data.id) {
       const { id, _collection, ...updateData } = data;

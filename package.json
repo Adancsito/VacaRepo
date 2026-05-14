@@ -10,7 +10,7 @@
     "test": "ng test",
     "build:prod": "ng build --configuration production --base-href ./",
     "electron:start": "npm run build:prod && electron .",
-    "electron:build": "npm run build:prod && electron-builder"
+    "electron:build": "npm run build:prod && electron-builder --win"
   },
   "prettier": {
     "printWidth": 100,
@@ -72,7 +72,10 @@
       "main.js",
       "config.html",
       "serviceAccountKey.json",
-      "package.json"
+      "package.json",
+      "node_modules/**/*",
+      "src/assets/icon.ico",
+      "src/assets/icon.png"
     ],
     "asar": true,
     "asarUnpack": [
@@ -80,7 +83,16 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "src/assets/icon.png"
+      "icon": "src/assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "src/assets/icon.ico",
+      "uninstallerIcon": "src/assets/icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Vaca Congelada POS"
     }
   }
 }
