@@ -28,42 +28,65 @@
                     <input type="date" [(ngModel)]="startDate" (change)="loadData()">
                     <span>hasta</span>
                     <input type="date" [(ngModel)]="endDate" (change)="loadData()">
-                    <button class="btn-main" (click)="exportToExcel()">⬇ Exportar Excel</button>
+                    <button class="btn-main" (click)="exportToExcel()">Exportar Excel</button>
                 </div>
             </div>
+
+            <div *ngIf="isLoading" class="loading-state">Cargando datos...</div>
 
             <div class="kpi-grid" *ngIf="!isLoading">
-                <div class="kpi-card green">
-                    <h3>Ventas Totales</h3>
-                    <p>S/ {{ totalSales | number:'1.2-2' }}</p>
+                <div class="kpi-card accent-green">
+                    <span class="kpi-label">Ingresos totales</span>
+                    <span class="kpi-value">S/ {{ totalSales | number:'1.2-2' }}</span>
                 </div>
-                <div class="kpi-card">
-                    <h3>Órdenes</h3>
-                    <p>{{ totalOrders }}</p>
+                <div class="kpi-card accent-orange">
+                    <span class="kpi-label">Órdenes</span>
+                    <span class="kpi-value">{{ totalOrders }}</span>
                 </div>
-                <div class="kpi-card">
-                    <h3>Efectivo</h3>
-                    <p>S/ {{ totalEfectivo | number:'1.2-2' }}</p>
+                <div class="kpi-card accent-orange">
+                    <span class="kpi-label">Efectivo</span>
+                    <span class="kpi-value">S/ {{ totalEfectivo | number:'1.2-2' }}</span>
                 </div>
-                <div class="kpi-card blue">
-                    <h3>Yape/Plin</h3>
-                    <p>S/ {{ totalYape | number:'1.2-2' }}</p>
+                <div class="kpi-card accent-blue">
+                    <span class="kpi-label">Yape / Plin</span>
+                    <span class="kpi-value">S/ {{ totalYape | number:'1.2-2' }}</span>
                 </div>
-                <div class="kpi-card purple">
-                    <h3>Tarjeta</h3>
-                    <p>S/ {{ totalTarjeta | number:'1.2-2' }}</p>
+                <div class="kpi-card accent-purple">
+                    <span class="kpi-label">Tarjeta</span>
+                    <span class="kpi-value">S/ {{ totalTarjeta | number:'1.2-2' }}</span>
                 </div>
             </div>
 
-            <div class="charts-grid" *ngIf="!isLoading && totalOrders > 0">
+            <div class="dash-bottom" *ngIf="!isLoading && totalOrders > 0">
                 <div class="chart-box">
-                    <h3>Métodos de Pago</h3><canvas #paymentChart></canvas>
+                    <h3>Métodos de pago</h3>
+                    <div class="chart-canvas-wrap">
+                        <canvas #paymentChart></canvas>
+                    </div>
                 </div>
+
                 <div class="chart-box">
-                    <h3>Tipos de Pedido</h3><canvas #typeChart></canvas>
+                    <h3>Tipo de pedido</h3>
+                    <div class="chart-canvas-wrap">
+                        <canvas #typeChart></canvas>
+                    </div>
+                </div>
+
+                <div class="top-products-box">
+                    <h3>Productos más vendidos</h3>
+                    <div class="top-product-row" *ngFor="let p of topProducts; let i = index">
+                        <span class="top-rank">{{ i + 1 }}</span>
+                        <span class="top-name">{{ p.name }}</span>
+                        <span class="top-qty">{{ p.qty }} uds</span>
+                        <span class="top-rev">S/ {{ p.revenue | number:'1.2-2' }}</span>
+                    </div>
+                    <p class="no-data-msg" *ngIf="topProducts.length === 0">Sin datos de productos</p>
                 </div>
             </div>
-            <div *ngIf="isLoading" class="loading-state">Calculando métricas...</div>
+
+            <div class="empty-dash" *ngIf="!isLoading && totalOrders === 0">
+                <p>No hay órdenes en el rango de fechas seleccionado.</p>
+            </div>
         </ng-container>
 
         <ng-container *ngIf="activeTab === 'categories'">
@@ -154,9 +177,24 @@
 
         <ng-container *ngIf="activeTab === 'extras'">
             <div class="header-actions">
-                <h2>Extras, Salsas y Adicionales</h2><button class="btn-main" (click)="openExtraModal()">+ Nuevo
-                    Extra</button>
+                <h2>Extras, Salsas y Adicionales</h2>
+                <div class="filters">
+                    <input type="text" [(ngModel)]="searchExtraQuery" placeholder="Buscar por nombre...">
+                    <select [(ngModel)]="filterExtraType">
+                        <option value="">Todos los tipos</option>
+                        <option value="extras_flavors">Sabores</option>
+                        <option value="extras_creams">Cremas</option>
+                        <option value="extras_addons">Adicionales</option>
+                        <option value="extras_toppings">Toppings</option>
+                    </select>
+                    <select [(ngModel)]="filterExtraCategory">
+                        <option value="">Todas las categorías</option>
+                        <option *ngFor="let cat of extraCategories" [value]="cat">{{ cat }}</option>
+                    </select>
+                    <button class="btn-main" (click)="openExtraModal()">+ Nuevo Extra</button>
+                </div>
             </div>
+
             <div class="table-responsive">
                 <table>
                     <thead>
@@ -169,13 +207,18 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr *ngFor="let extra of extras">
+                        <tr *ngFor="let extra of filteredExtras">
                             <td>{{ extra.name }}</td>
                             <td><span class="badge">{{ extra._collection?.replace('extras_', '') || extra.type }}</span></td>
                             <td>S/ {{ extra.price | number:'1.2-2' }}</td>
                             <td>{{ extra.targetCategories?.join(', ') || 'Todas' }}</td>
                             <td><button class="btn-edit" (click)="openExtraModal(extra)">✏️</button><button
                                     class="btn-delete" (click)="deleteExtra(extra)">🗑️</button></td>
+                        </tr>
+                        <tr *ngIf="filteredExtras.length === 0">
+                            <td colspan="5" style="text-align:center; color:#888; padding:20px;">
+                                No se encontraron extras con los filtros aplicados.
+                            </td>
                         </tr>
                     </tbody>
                 </table>
@@ -424,21 +467,22 @@
             <div class="modal-body">
                 <div class="input-group">
                     <label>Nombre <small class="text-muted">(2–50 letras)</small></label>
-                    <input type="text" [(ngModel)]="editingStaff.name" placeholder="Ej: Juan" maxlength="50">
+                    <input type="text" [(ngModel)]="editingStaff.name" maxlength="50">
                 </div>
                 <div class="input-group">
                     <label>Apellido <small class="text-muted">(2–50 letras)</small></label>
-                    <input type="text" [(ngModel)]="editingStaff.lastName" placeholder="Ej: Pérez" maxlength="50">
+                    <input type="text" [(ngModel)]="editingStaff.lastName"  maxlength="50">
                 </div>
                 <div class="input-group">
-                    <label>DNI <small class="text-muted">(8 dígitos, único por usuario)</small></label>
-                    <input type="text" [(ngModel)]="editingStaff.dni" placeholder="Ej: 12345678" maxlength="8">
+                    <label>DNI <small class="text-muted">(8 dígitos)</small></label>
+                    <input type="text" [(ngModel)]="editingStaff.dni"  maxlength="8">
                 </div>
                 <div class="input-group">
-                    <label>PIN / Contraseña <small class="text-muted">(4–8 dígitos numéricos)</small></label>
-                    <input type="text" [(ngModel)]="editingStaff.pass" placeholder="Ej: 1234" maxlength="8">
+                    <label>PIN <small class="text-muted">(4–8 dígitos)</small></label>
+                    <input type="text" [(ngModel)]="editingStaff.pass"  maxlength="8">
                 </div>
                 <div class="input-group"><label>Rol</label><select [(ngModel)]="editingStaff.role">
+                        <option value="" disabled>-- Selecciona un rol --</option>
                         <option value="waiter">Cajero / Mesero</option>
                         <option value="admin">Administrador (Dueño)</option>
                     </select></div>
@@ -446,6 +490,33 @@
             <div class="modal-footer"><button class="btn-cancel"
                     (click)="showStaffModal = false">Cancelar</button><button class="btn-confirm"
                     (click)="saveStaff()">Guardar</button></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay loading-overlay" *ngIf="isSavingStaff">
+        <div class="loading-box">
+            <div class="loading-spinner"></div>
+            <p class="loading-text">Registrando usuario<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
+        </div>
+    </div>
+
+    <div class="modal-overlay loading-overlay" *ngIf="isDeletingStaff">
+        <div class="loading-box">
+            <div class="loading-spinner"></div>
+            <p class="loading-text">Eliminando usuario<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
+        </div>
+    </div>
+
+    <div class="modal-overlay" *ngIf="showStaffSuccessModal">
+        <div class="modal-box success-modal-box">
+            <div class="success-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+            <h3 class="success-title">Registro completado con éxito</h3>
+            <p class="success-subtitle">El usuario ha sido registrado correctamente en el sistema.</p>
+            <button class="btn-ok" (click)="showStaffSuccessModal = false">OK</button>
         </div>
     </div>
 

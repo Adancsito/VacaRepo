@@ -320,7 +320,7 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     
     this.selectedProduct.flavorCount = flavorLimit;
 
-    this.availableFlavors = this.dbFlavors; 
+    this.availableFlavors = this.dbFlavors.filter(e => this.verificarCategoria(e.targetCategories));
     
     const validAddons = this.dbAddons.filter(e => this.verificarCategoria(e.targetCategories));
     const validToppings = this.dbToppings.filter(e => this.verificarCategoria(e.targetCategories));

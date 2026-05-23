@@ -38,6 +38,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   endDate: string = this.getTodayString();
   orders: any[] = [];
   totalSales = 0; totalEfectivo = 0; totalYape = 0; totalTarjeta = 0; totalOrders = 0;
+  topProducts: { name: string; qty: number; revenue: number }[] = [];
 
   @ViewChild('paymentChart') paymentChartRef!: ElementRef;
   @ViewChild('typeChart') typeChartRef!: ElementRef;
@@ -67,12 +68,40 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   // --- PERSONAL ---
   staff: any[] = [];
   showStaffModal = false;
+  showStaffSuccessModal = false;
+  isSavingStaff = false;
+  isDeletingStaff = false;
   editingStaff: any = { name: '', lastName: '', dni: '', pass: '', role: 'waiter', branchId: this.branchId };
 
   // --- EXTRAS ---
   extras: any[] = [];
   showExtraModal = false;
+  filterExtraType = '';
+  filterExtraCategory = '';
+  searchExtraQuery = '';
   editingExtra: any = { active: true, name: '', type: 'crema', price: 0, branchId: this.branchId, targetCategories: [] };
+
+  get filteredExtras() {
+    const q = this.searchExtraQuery.toLowerCase().trim();
+    return this.extras.filter(e => {
+      const matchType = !this.filterExtraType || e._collection === this.filterExtraType;
+      const matchCat  = !this.filterExtraCategory
+        || !e.targetCategories || e.targetCategories.length === 0
+        || e.targetCategories.includes(this.filterExtraCategory);
+      const matchSearch = !q || e.name.toLowerCase().includes(q);
+      return matchType && matchCat && matchSearch;
+    });
+  }
+
+  get extraCategories(): string[] {
+    const cats = new Set<string>();
+    this.extras.forEach(e => (e.targetCategories || []).forEach((c: string) => cats.add(c)));
+    return Array.from(cats).sort();
+  }
+
+  countExtras(type: string) {
+    return this.extras.filter(e => e._collection === type).length;
+  }
 
   // --- CONFIGURACIÓN E IMPRESORAS ---
   branchSettings: any = { tableCount: 15, printers: [], deliFlashEnabled: false }; 
@@ -121,8 +150,8 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.orders = await this.adminService.getOrdersByDateRange(this.branchId, start, end);
 
     this.calculateKPIs();
-    if (this.activeTab === 'dashboard') this.updateCharts();
     this.isLoading = false;
+    if (this.activeTab === 'dashboard') setTimeout(() => this.initCharts(), 80);
   }
 
   calculateKPIs() {
@@ -136,6 +165,24 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       else if (o.paymentMethod === 'Yape/Plin') this.totalYape += total;
       else if (o.paymentMethod === 'Tarjeta') this.totalTarjeta += total;
     });
+    this.computeTopProducts(paidOrders);
+  }
+
+  computeTopProducts(paidOrders: any[]) {
+    const map = new Map<string, { qty: number; revenue: number }>();
+    paidOrders.forEach(o => {
+      (o.items || []).forEach((item: any) => {
+        const name = item.name || 'Sin nombre';
+        const qty = Number(item.qty) || 1;
+        const price = Number(item.price) || 0;
+        const prev = map.get(name) || { qty: 0, revenue: 0 };
+        map.set(name, { qty: prev.qty + qty, revenue: prev.revenue + price * qty });
+      });
+    });
+    this.topProducts = Array.from(map.entries())
+      .map(([name, d]) => ({ name, ...d }))
+      .sort((a, b) => b.qty - a.qty)
+      .slice(0, 8);
   }
 
   initCharts() {
@@ -272,31 +319,87 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   async loadStaff() { this.staff = await this.adminService.getStaff(this.branchId); }
 
   openStaffModal(person?: any) {
-    this.editingStaff = person ? { ...person } : { name: '', lastName: '', dni: '', pass: '', role: 'waiter', branchId: this.branchId };
+    this.editingStaff = person ? { ...person } : { name: '', lastName: '', dni: '', pass: '', role: '', branchId: this.branchId };
     this.showStaffModal = true;
   }
 
   async saveStaff() {
-    const nameRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]{2,50}$/;
-    const pinRegex = /^\d{4,8}$/;
-    const dniRegex = /^\d{8}$/;
+    const onlyLettersRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/;
 
     const name = (this.editingStaff.name || '').trim();
     const lastName = (this.editingStaff.lastName || '').trim();
     const dni = (this.editingStaff.dni || '').trim();
     const pass = (this.editingStaff.pass || '').toString().trim();
+    const role = (this.editingStaff.role || '').trim();
 
-    if (!nameRegex.test(name)) {
-      return alert("El nombre debe tener entre 2 y 50 letras (solo letras, sin números ni símbolos).");
+    // --- Nombre ---
+    if (!name) {
+      return alert("Debes ingresar un Nombre");
     }
-    if (!nameRegex.test(lastName)) {
-      return alert("El apellido debe tener entre 2 y 50 letras (solo letras, sin números ni símbolos).");
+    if (/\d/.test(name)) {
+      return alert("El campo Nombre solo permite letras");
     }
-    if (!dniRegex.test(dni)) {
-      return alert("El DNI debe tener exactamente 8 dígitos numéricos.");
+    if (!onlyLettersRegex.test(name)) {
+      return alert("El campo Nombre solo permite letras");
     }
-    if (!pinRegex.test(pass)) {
-      return alert("El PIN debe tener entre 4 y 8 dígitos numéricos.");
+    if (name.length < 2) {
+      return alert("El campo Nombre solo permite 2 caracteres como minimo");
+    }
+    if (name.length > 50) {
+      return alert("El campo Nombre solo permite 50 caracteres como maximo");
+    }
+
+    // --- Apellido ---
+    if (!lastName) {
+      return alert("Debes ingresar un Apellido");
+    }
+    if (/\d/.test(lastName)) {
+      return alert("El campo Apellido solo permite letras");
+    }
+    if (!onlyLettersRegex.test(lastName)) {
+      return alert("El campo Apellido solo permite letras");
+    }
+    if (lastName.length < 2) {
+      return alert("El campo Apellido solo permite 2 caracteres como minimo");
+    }
+    if (lastName.length > 50) {
+      return alert("El campo Apellido solo permite 50 caracteres como maximo");
+    }
+
+    // --- DNI ---
+    if (!dni) {
+      return alert("Debes ingresar un DNI");
+    }
+    if (/[a-zA-Z]/.test(dni)) {
+      return alert("El campo DNI no permite letras");
+    }
+    if (/[^0-9]/.test(dni)) {
+      return alert("El campo DNI no permite caracteres");
+    }
+    if (dni.length !== 8) {
+      return alert("El campo DNI debe tener exactamente 8 dígitos numéricos.");
+    }
+
+    // --- PIN ---
+    if (!pass) {
+      return alert("Debes ingresar un PIN");
+    }
+    if (/[a-zA-Z]/.test(pass)) {
+      return alert("El campo PIN no permite letras");
+    }
+    if (/[^0-9]/.test(pass)) {
+      return alert("El campo PIN no permite caracteres");
+    }
+    if (pass.length < 4) {
+      return alert("Debes ingresar como minimo 4 digitos");
+    }
+    if (pass.length > 8) {
+      return alert("Debes ingresar PIN de 4 digitos");
+    }
+
+    // --- Rol ---
+    if (!role) {
+      return alert("Debes seleccionar un rol");
     }
 
     const dniDuplicado = this.staff.some(p => p.dni === dni && p.id !== this.editingStaff.id);
@@ -309,14 +412,19 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.editingStaff.dni = dni;
     this.editingStaff.pass = pass;
 
+    this.isSavingStaff = true;
     await this.adminService.saveStaff(this.editingStaff);
+    this.isSavingStaff = false;
     this.showStaffModal = false;
+    this.showStaffSuccessModal = true;
     this.loadStaff();
   }
 
   async deleteStaff(id: string) {
     if (confirm("¿Eliminar usuario? Ya no podrá acceder al sistema.")) {
+      this.isDeletingStaff = true;
       await this.adminService.deleteStaff(id);
+      this.isDeletingStaff = false;
       this.loadStaff();
     }
   }
