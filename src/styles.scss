@@ -5,51 +5,50 @@
 
 /* --- VARIABLES DE TEMA (MODO CLARO POR DEFECTO) --- */
 :root {
-  --app-bg: #f4f4f5;          
-  --app-bg-card: #ffffff;     
-  --app-bg-hover: #fafafa;
-  --app-text-main: #111111;   
-  --app-text-muted: #666666;  
-  --app-border: #e4e4e7;      
+  --app-bg: #f6f3f0;
+  --app-bg-card: #ffffff;
+  --app-bg-hover: #ede9e4;
+  --app-text-main: #1a1614;
+  --app-text-muted: #6b6460;
+  --app-border: #dfd9d2;
 
   /* COLORES DE MARCA */
-  --brand-primary: #fc82a1;   
-  --brand-primary-dark: #fc82a1;
-  --brand-secondary: #000000; 
+  --brand-primary: #9333ea;
+  --brand-primary-dark: #7c3aed;
+  --brand-secondary: #1a1614;
   --brand-danger: #ef4444;
-  --brand-success: #22c55e;
+  --brand-success: #16a34a;
 
   /* ESTRUCTURA */
   --header-bg: #ffffff;
-  --sidebar-bg: #111111;      
+  --sidebar-bg: #1a1614;
   --sidebar-text: #ffffff;
-  --sidebar-hover: #27272a;
+  --sidebar-hover: #2d2723;
 
-  --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
-  --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md: 0 3px 8px rgba(0,0,0,0.10);
 }
 .content-wrapper {
-  // Ajustamos el margen para que respete el nuevo alto dinámico del header
-  margin-top: calc(75px + env(safe-area-inset-top)); 
-  height: calc(100vh - (75px + env(safe-area-inset-top)));
+  margin-top: 52px;
+  height: calc(100vh - 52px - env(safe-area-inset-bottom) - 8px);
 }
 /* --- TEMA OSCURO --- */
 [data-theme="dark"] {
-  --app-bg: #000000;          
-  --app-bg-card: #18181b;     
-  --app-bg-hover: #27272a;
-  --app-text-main: #fafafa;   
-  --app-text-muted: #a1a1aa;  
-  --app-border: #27272a;      
+  --app-bg: #0f0e0e;
+  --app-bg-card: #1a1917;
+  --app-bg-hover: #242220;
+  --app-text-main: #f5f3f0;
+  --app-text-muted: #9e9894;
+  --app-border: #2e2b28;
 
-  --brand-primary: #fc82a1;
-  --brand-primary-dark: #cc778d;
-  --brand-secondary: #ffffff; 
+  --brand-primary: #a855f7;
+  --brand-primary-dark: #9333ea;
+  --brand-secondary: #f5f3f0;
 
-  --header-bg: #18181b;
-  --sidebar-bg: #18181b;
-  --sidebar-text: #fafafa;
-  --sidebar-hover: #27272a;
+  --header-bg: #1a1917;
+  --sidebar-bg: #1a1917;
+  --sidebar-text: #f5f3f0;
+  --sidebar-hover: #2e2b28;
 }
 
 /* --- RESET CORE & SAFE AREAS (ANDROID/iOS) --- */
@@ -115,6 +114,19 @@ app-root {
 /* Transición suave para cambio de tema */
 body {
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Footer de copyright global */
+.app-footer {
+  text-align: center;
+  padding: 18px 0 10px;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--app-text-muted);
+  opacity: 0.4;
+  user-select: none;
+  pointer-events: none;
 }
 
 /* Ajuste para inputs en móviles */

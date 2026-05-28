@@ -3,12 +3,13 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { ThemeService } from '../../services/theme';
-import { environment } from '../../environments/environment'; // 🔥 Ajusta los puntos según tu estructura de carpetas
+import { ToastComponent } from '../../components/toast/toast.component';
+import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, ToastComponent],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss'
 })

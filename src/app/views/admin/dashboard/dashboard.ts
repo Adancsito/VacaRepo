@@ -3,9 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../services/admin';
 import { AuthService } from '../../../services/auth';
-import { DataStoreService } from '../../../services/data-store.service'; 
-import { DeliflashService } from '../../../services/deliflash.service'; 
-import { Firestore, collection, query, where, getDocs, writeBatch, doc } from '@angular/fire/firestore';
+import { DataStoreService } from '../../../services/data-store.service';
+import { DeliflashService } from '../../../services/deliflash.service';
+import { InventoryService } from '../../../services/inventory.service';
+import { ToastService } from '../../../services/toast.service';
+import { IngredientWithStatus, MermaReason, StockMode } from '../../../models/inventory.models';
+import { Firestore, writeBatch, doc } from '@angular/fire/firestore';
 
 declare var Chart: any;
 declare var XLSX: any;
@@ -18,16 +21,18 @@ declare var XLSX: any;
   styleUrl: './dashboard.scss'
 })
 export class DashboardComponent implements OnInit, AfterViewInit {
-  private adminService = inject(AdminService);
-  private authService = inject(AuthService);
-  private dataStore = inject(DataStoreService); 
-  private deliflashService = inject(DeliflashService); 
-  private firestore = inject(Firestore);
+  private adminService   = inject(AdminService);
+  private authService    = inject(AuthService);
+  private dataStore      = inject(DataStoreService);
+  private deliflashService = inject(DeliflashService);
+  private inventoryService = inject(InventoryService);
+  private toast            = inject(ToastService);
+  private firestore        = inject(Firestore);
 
   branchId = this.authService.getBranchId();
   userName = this.authService.getCurrentWaiterName();
 
-  activeTab: 'dashboard' | 'history' | 'categories' | 'products' | 'extras' | 'staff' | 'settings' = 'dashboard';
+  activeTab: 'dashboard' | 'history' | 'categories' | 'products' | 'extras' | 'staff' | 'settings' | 'inventario' = 'dashboard';
   isLoading = false;
   isSyncing = false; 
 
@@ -72,6 +77,61 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   isSavingStaff = false;
   isDeletingStaff = false;
   editingStaff: any = { name: '', lastName: '', dni: '', pass: '', role: 'waiter', branchId: this.branchId };
+  staffErrors: { name: string; lastName: string; dni: string; pass: string } =
+    { name: '', lastName: '', dni: '', pass: '' };
+
+  // --- INVENTARIO ---
+  ingredients: IngredientWithStatus[] = [];
+  isLoadingIngredients = false;
+  semaphoreFilter: 'all' | 'green' | 'yellow' | 'red' = 'all';
+  ingredientSearchQuery = '';
+
+  get semaphore() {
+    return {
+      green:  this.ingredients.filter(i => i.status === 'green'),
+      yellow: this.ingredients.filter(i => i.status === 'yellow'),
+      red:    this.ingredients.filter(i => i.status === 'red'),
+    };
+  }
+
+  get filteredIngredients(): IngredientWithStatus[] {
+    const q = this.ingredientSearchQuery.toLowerCase().trim();
+    return this.ingredients.filter(i => {
+      const matchFilter = this.semaphoreFilter === 'all' || i.status === this.semaphoreFilter;
+      const matchSearch = !q || i.name.toLowerCase().includes(q);
+      return matchFilter && matchSearch;
+    });
+  }
+
+  // Modal: crear/editar ingrediente
+  showIngredientModal = false;
+  isSavingIngredient  = false;
+  editingIngredient: any = {
+    name: '', baseUnit: 'g', purchaseUnit: 'kg', conversionFactor: 1000,
+    stock: 0, alertThreshold: 0, criticalThreshold: 0, costPerBaseUnit: 0, supplier: ''
+  };
+
+  // Modal: reponer stock
+  showRestockModal = false;
+  isRestocking     = false;
+  restockTarget: IngredientWithStatus | null = null;
+  restockQty       = 0;
+
+  // Modal: registrar merma
+  showMermaModal       = false;
+  isRegisteringMerma   = false;
+  mermaTarget: IngredientWithStatus | null = null;
+  mermaQty             = 0;
+  mermaReason: MermaReason = 'quemado';
+  mermaNote            = '';
+
+  // Recipe builder (para el modal de producto)
+  recipeIngredientId   = '';
+  recipeIngredientQty  = 0;
+
+  get selectedIngredientForRecipe(): IngredientWithStatus | null {
+    return this.ingredients.find(i => i.id === this.recipeIngredientId) ?? null;
+  }
 
   // --- EXTRAS ---
   extras: any[] = [];
@@ -130,10 +190,12 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   setTab(tab: any) {
     this.activeTab = tab;
     this.isSidebarOpen = false;
-    
-    if (tab === 'dashboard') setTimeout(() => this.initCharts(), 100);
-    else if (tab === 'staff') this.loadStaff(); 
-    else if (tab === 'settings') this.loadSettings(); 
+
+    if      (tab === 'dashboard')   setTimeout(() => this.initCharts(), 100);
+    else if (tab === 'staff')       this.loadStaff();
+    else if (tab === 'settings')    this.loadSettings();
+    else if (tab === 'inventario')  this.loadIngredients();
+    else if (tab === 'products')    this.loadIngredients(); // para el recipe builder
   }
 
   getTodayString() { return new Date().toISOString().split('T')[0]; }
@@ -211,7 +273,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   exportToExcel() {
-    if (this.orders.length === 0) return alert("No hay datos");
+    if (this.orders.length === 0) { this.toast.warning('No hay datos para exportar'); return; }
     const exportData = this.orders.map(o => ({ Fecha: o.createdAt?.toDate ? o.createdAt.toDate().toLocaleString() : '', Estado: o.status, Tipo: o.type, Mesa: o.table || '-', Cliente: o.clientName, Mesero: o.waiter, Pago: o.paymentMethod || '-', Total: o.total }));
     const ws = XLSX.utils.json_to_sheet(exportData); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Ventas"); XLSX.writeFile(wb, `Reporte_Ventas_${this.startDate}.xlsx`);
   }
@@ -226,16 +288,18 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   async saveCategory() {
-    if (!this.editingCategory.name) return alert("El nombre es requerido");
+    if (!this.editingCategory.name) { this.toast.warning('El nombre es requerido'); return; }
     await this.adminService.saveCategory(this.editingCategory);
     this.showCategoryModal = false;
-    await this.dataStore.reloadCategories(this.branchId); 
+    await this.dataStore.reloadCategories(this.branchId);
+    this.toast.success('Categoría guardada correctamente');
   }
 
   async deleteCategory(id: string) {
     if (confirm("¿Eliminar categoría?")) {
       await this.adminService.deleteCategory(id);
-      await this.dataStore.reloadCategories(this.branchId); 
+      await this.dataStore.reloadCategories(this.branchId);
+      this.toast.success('Categoría eliminada');
     }
   }
 
@@ -273,10 +337,10 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
       await batch.commit();
       await this.dataStore.reloadCategories(this.branchId); 
-      alert('✅ Nuevo orden guardado. Los cajeros ya verán el menú actualizado.');
+      this.toast.success('Orden guardado — el menú ya está actualizado');
     } catch (error) {
       console.error('Error guardando el orden:', error);
-      alert('❌ Error al guardar el orden. Intenta de nuevo.');
+      this.toast.error('Error al guardar el orden. Intenta de nuevo.');
     } finally {
       this.isSavingOrder = false;
     }
@@ -285,26 +349,39 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   // ==========================================
   // PRODUCTOS
   // ==========================================
-  getEmptyProduct() { return { name: '', price: 0, category: '', stock: -1, branchId: this.branchId, variations: [], flavorCount: 0 }; }
+  getEmptyProduct() {
+    return {
+      name: '', price: 0, category: '', stock: -1, branchId: this.branchId,
+      variations: [], flavorCount: 0,
+      stockMode: 'unlimited' as StockMode, recipe: [], fixedStock: 0
+    };
+  }
 
   openProductModal(prod?: any) {
     this.editingProduct = prod ? JSON.parse(JSON.stringify(prod)) : this.getEmptyProduct();
-    if (!this.editingProduct.variations) this.editingProduct.variations = [];
+    if (!this.editingProduct.variations)  this.editingProduct.variations  = [];
     if (this.editingProduct.flavorCount === undefined) this.editingProduct.flavorCount = 0;
+    if (!this.editingProduct.stockMode)   this.editingProduct.stockMode   = 'unlimited';
+    if (!this.editingProduct.recipe)      this.editingProduct.recipe      = [];
+    if (this.editingProduct.fixedStock === undefined) this.editingProduct.fixedStock = 0;
+    this.recipeIngredientId  = '';
+    this.recipeIngredientQty = 0;
     this.showProductModal = true;
   }
 
   async saveProduct() {
-    if (!this.editingProduct.name || !this.editingProduct.category) return alert("Nombre y Categoría requeridos");
+    if (!this.editingProduct.name || !this.editingProduct.category) { this.toast.warning('Nombre y Categoría son requeridos'); return; }
     await this.adminService.saveProduct(this.editingProduct);
     this.showProductModal = false;
-    await this.dataStore.reloadProducts(this.branchId); 
+    await this.dataStore.reloadProducts(this.branchId);
+    this.toast.success('Producto guardado correctamente');
   }
 
   async deleteProduct(id: string) {
     if (confirm("¿Eliminar producto?")) {
       await this.adminService.deleteProduct(id);
-      await this.dataStore.reloadProducts(this.branchId); 
+      await this.dataStore.reloadProducts(this.branchId);
+      this.toast.success('Producto eliminado');
     }
   }
 
@@ -320,7 +397,45 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   openStaffModal(person?: any) {
     this.editingStaff = person ? { ...person } : { name: '', lastName: '', dni: '', pass: '', role: '', branchId: this.branchId };
+    this.staffErrors = { name: '', lastName: '', dni: '', pass: '' };
     this.showStaffModal = true;
+  }
+
+  validateStaffField(field: 'name' | 'lastName' | 'dni' | 'pass') {
+    const onlyLetters = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/;
+    const onlyDigits = /^\d+$/;
+    const val = (this.editingStaff[field] || '').toString();
+
+    if (field === 'name' || field === 'lastName') {
+      if (!val) { this.staffErrors[field] = ''; return; }
+      this.staffErrors[field] = !onlyLetters.test(val)
+        ? '❌ Solo se permiten letras, sin números ni símbolos'
+        : '';
+      return;
+    }
+
+    if (field === 'dni') {
+      if (!val) { this.staffErrors.dni = ''; return; }
+      if (!onlyDigits.test(val)) {
+        this.staffErrors.dni = '❌ El DNI solo permite números';
+      } else if (val.length > 8) {
+        this.staffErrors.dni = '❌ Debes ingresar DNI de exactamente 8 dígitos';
+      } else {
+        this.staffErrors.dni = '';
+      }
+      return;
+    }
+
+    if (field === 'pass') {
+      if (!val) { this.staffErrors.pass = ''; return; }
+      if (!onlyDigits.test(val)) {
+        this.staffErrors.pass = '❌ El PIN solo permite números';
+      } else if (val.length > 8) {
+        this.staffErrors.pass = '❌ Máximo 8 dígitos para el PIN';
+      } else {
+        this.staffErrors.pass = '';
+      }
+    }
   }
 
   async saveStaff() {
@@ -333,79 +448,33 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     const role = (this.editingStaff.role || '').trim();
 
     // --- Nombre ---
-    if (!name) {
-      return alert("Debes ingresar un Nombre");
-    }
-    if (/\d/.test(name)) {
-      return alert("El campo Nombre solo permite letras");
-    }
-    if (!onlyLettersRegex.test(name)) {
-      return alert("El campo Nombre solo permite letras");
-    }
-    if (name.length < 2) {
-      return alert("El campo Nombre solo permite 2 caracteres como minimo");
-    }
-    if (name.length > 50) {
-      return alert("El campo Nombre solo permite 50 caracteres como maximo");
-    }
+    if (!name) { this.toast.warning('Debes ingresar un Nombre'); return; }
+    if (/\d/.test(name) || !onlyLettersRegex.test(name)) { this.toast.warning('El campo Nombre solo permite letras'); return; }
+    if (name.length < 2) { this.toast.warning('El Nombre debe tener al menos 2 caracteres'); return; }
+    if (name.length > 50) { this.toast.warning('El Nombre no puede superar 50 caracteres'); return; }
 
     // --- Apellido ---
-    if (!lastName) {
-      return alert("Debes ingresar un Apellido");
-    }
-    if (/\d/.test(lastName)) {
-      return alert("El campo Apellido solo permite letras");
-    }
-    if (!onlyLettersRegex.test(lastName)) {
-      return alert("El campo Apellido solo permite letras");
-    }
-    if (lastName.length < 2) {
-      return alert("El campo Apellido solo permite 2 caracteres como minimo");
-    }
-    if (lastName.length > 50) {
-      return alert("El campo Apellido solo permite 50 caracteres como maximo");
-    }
+    if (!lastName) { this.toast.warning('Debes ingresar un Apellido'); return; }
+    if (/\d/.test(lastName) || !onlyLettersRegex.test(lastName)) { this.toast.warning('El campo Apellido solo permite letras'); return; }
+    if (lastName.length < 2) { this.toast.warning('El Apellido debe tener al menos 2 caracteres'); return; }
+    if (lastName.length > 50) { this.toast.warning('El Apellido no puede superar 50 caracteres'); return; }
 
     // --- DNI ---
-    if (!dni) {
-      return alert("Debes ingresar un DNI");
-    }
-    if (/[a-zA-Z]/.test(dni)) {
-      return alert("El campo DNI no permite letras");
-    }
-    if (/[^0-9]/.test(dni)) {
-      return alert("El campo DNI no permite caracteres");
-    }
-    if (dni.length !== 8) {
-      return alert("El campo DNI debe tener exactamente 8 dígitos numéricos.");
-    }
+    if (!dni) { this.toast.warning('Debes ingresar un DNI'); return; }
+    if (/[^0-9]/.test(dni)) { this.toast.warning('El DNI solo permite números'); return; }
+    if (dni.length !== 8) { this.toast.warning('El DNI debe tener exactamente 8 dígitos'); return; }
 
     // --- PIN ---
-    if (!pass) {
-      return alert("Debes ingresar un PIN");
-    }
-    if (/[a-zA-Z]/.test(pass)) {
-      return alert("El campo PIN no permite letras");
-    }
-    if (/[^0-9]/.test(pass)) {
-      return alert("El campo PIN no permite caracteres");
-    }
-    if (pass.length < 4) {
-      return alert("Debes ingresar como minimo 4 digitos");
-    }
-    if (pass.length > 8) {
-      return alert("Debes ingresar PIN de 4 digitos");
-    }
+    if (!pass) { this.toast.warning('Debes ingresar un PIN'); return; }
+    if (/[^0-9]/.test(pass)) { this.toast.warning('El PIN solo permite números'); return; }
+    if (pass.length < 4) { this.toast.warning('El PIN debe tener al menos 4 dígitos'); return; }
+    if (pass.length > 8) { this.toast.warning('El PIN no puede superar 8 dígitos'); return; }
 
     // --- Rol ---
-    if (!role) {
-      return alert("Debes seleccionar un rol");
-    }
+    if (!role) { this.toast.warning('Debes seleccionar un rol'); return; }
 
     const dniDuplicado = this.staff.some(p => p.dni === dni && p.id !== this.editingStaff.id);
-    if (dniDuplicado) {
-      return alert("Ya existe un usuario registrado con ese DNI.");
-    }
+    if (dniDuplicado) { this.toast.error('Ya existe un usuario registrado con ese DNI'); return; }
 
     this.editingStaff.name = name;
     this.editingStaff.lastName = lastName;
@@ -426,7 +495,133 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       await this.adminService.deleteStaff(id);
       this.isDeletingStaff = false;
       this.loadStaff();
+      this.toast.success('Usuario eliminado del sistema');
     }
+  }
+
+  // ==========================================
+  // INVENTARIO
+  // ==========================================
+  getEmptyIngredient() {
+    return {
+      name: '', baseUnit: 'g' as const, purchaseUnit: 'kg' as const,
+      conversionFactor: 1000, stock: 0,
+      alertThreshold: 0, criticalThreshold: 0, costPerBaseUnit: 0, supplier: '',
+      branchId: this.branchId
+    };
+  }
+
+  async loadIngredients() {
+    this.isLoadingIngredients = true;
+    this.ingredients = await this.inventoryService.getIngredients(this.branchId);
+    this.isLoadingIngredients = false;
+  }
+
+  openIngredientModal(ing?: IngredientWithStatus) {
+    this.editingIngredient = ing
+      ? { ...ing }
+      : this.getEmptyIngredient();
+    this.showIngredientModal = true;
+  }
+
+  async saveIngredient() {
+    const ing = this.editingIngredient;
+    if (!ing.name?.trim())         { this.toast.warning('El nombre es obligatorio'); return; }
+    if (ing.conversionFactor <= 0) { this.toast.warning('El factor de conversión debe ser mayor a 0'); return; }
+    if (ing.alertThreshold < 0)    { this.toast.warning('El umbral de alerta no puede ser negativo'); return; }
+    if (ing.criticalThreshold < 0) { this.toast.warning('El umbral crítico no puede ser negativo'); return; }
+    if (ing.criticalThreshold >= ing.alertThreshold && ing.alertThreshold > 0)
+      { this.toast.warning('El umbral crítico debe ser menor que el de alerta'); return; }
+
+    this.isSavingIngredient = true;
+    ing.branchId = this.branchId;
+    await this.inventoryService.saveIngredient(ing);
+    this.isSavingIngredient = false;
+    this.showIngredientModal = false;
+    await this.loadIngredients();
+    this.toast.success('Ingrediente guardado correctamente');
+  }
+
+  async deleteIngredient(ing: IngredientWithStatus) {
+    if (!confirm(`¿Eliminar el ingrediente "${ing.name}"? Esta acción no se puede deshacer.`)) return;
+    await this.inventoryService.deleteIngredient(ing.id);
+    await this.loadIngredients();
+    this.toast.success(`"${ing.name}" eliminado del inventario`);
+  }
+
+  // ── REPOSICIÓN
+  openRestockModal(ing: IngredientWithStatus) {
+    this.restockTarget = ing;
+    this.restockQty    = 0;
+    this.showRestockModal = true;
+  }
+
+  get restockPreview(): number {
+    if (!this.restockTarget) return 0;
+    return this.restockQty * this.restockTarget.conversionFactor;
+  }
+
+  async confirmRestock() {
+    if (!this.restockTarget || this.restockQty <= 0) { this.toast.warning('Ingresa una cantidad válida'); return; }
+    this.isRestocking = true;
+    await this.inventoryService.restockIngredient(
+      this.branchId, this.restockTarget.id, this.restockQty,
+      this.userName || 'Admin'
+    );
+    this.isRestocking = false;
+    this.showRestockModal = false;
+    await this.loadIngredients();
+    this.toast.success('Stock repuesto exitosamente');
+  }
+
+  // ── MERMA
+  openMermaModal(ing: IngredientWithStatus) {
+    this.mermaTarget  = ing;
+    this.mermaQty     = 0;
+    this.mermaReason  = 'quemado';
+    this.mermaNote    = '';
+    this.showMermaModal = true;
+  }
+
+  async confirmMerma() {
+    if (!this.mermaTarget || this.mermaQty <= 0) { this.toast.warning('Ingresa una cantidad válida'); return; }
+    if (this.mermaQty > this.mermaTarget.stock) {
+      if (!confirm('La cantidad supera el stock disponible. ¿Continuar de todas formas?')) return;
+    }
+    this.isRegisteringMerma = true;
+    await this.inventoryService.registerMerma(
+      this.branchId, this.mermaTarget.id, this.mermaQty,
+      this.mermaReason, this.userName || 'Admin', this.mermaNote
+    );
+    this.isRegisteringMerma = false;
+    this.showMermaModal = false;
+    await this.loadIngredients();
+    this.toast.success('Pérdida registrada en el inventario');
+  }
+
+  // ── RECIPE BUILDER (usado dentro del modal de producto)
+  addRecipeItem() {
+    const ing = this.selectedIngredientForRecipe;
+    if (!ing || this.recipeIngredientQty <= 0) { this.toast.warning('Selecciona un ingrediente y una cantidad válida'); return; }
+    if (!this.editingProduct.recipe) this.editingProduct.recipe = [];
+    const already = this.editingProduct.recipe.find((r: any) => r.ingredientId === ing.id);
+    if (already) { this.toast.warning('Este ingrediente ya está en la receta — elimínalo primero para modificarlo'); return; }
+    this.editingProduct.recipe.push({
+      ingredientId:   ing.id,
+      ingredientName: ing.name,
+      quantity:       this.recipeIngredientQty,
+      unit:           ing.baseUnit
+    });
+    this.recipeIngredientId  = '';
+    this.recipeIngredientQty = 0;
+  }
+
+  removeRecipeItem(index: number) {
+    this.editingProduct.recipe.splice(index, 1);
+  }
+
+  formatStock(ing: IngredientWithStatus): string {
+    return `${ing.stockInPurchaseUnits} ${ing.purchaseUnit} (${ing.stock} ${ing.baseUnit})`;
   }
 
   // ==========================================
@@ -459,16 +654,18 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   async saveExtra() {
-    if (!this.editingExtra.name) return alert("El nombre es obligatorio.");
+    if (!this.editingExtra.name) { this.toast.warning('El nombre es obligatorio'); return; }
     await this.adminService.saveExtra(this.editingExtra);
     this.showExtraModal = false;
-    await this.dataStore.reloadExtras(this.branchId); 
+    await this.dataStore.reloadExtras(this.branchId);
+    this.toast.success('Extra guardado correctamente');
   }
 
   async deleteExtra(extra: any) {
     if (confirm("¿Eliminar este extra?")) {
       await this.adminService.deleteExtra(extra.id, extra._collection);
-      await this.dataStore.reloadExtras(this.branchId); 
+      await this.dataStore.reloadExtras(this.branchId);
+      this.toast.success('Extra eliminado');
     }
   }
 
@@ -486,7 +683,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   async saveSettings() {
     await this.adminService.saveBranchSettings(this.branchId, this.branchSettings);
-    alert("Configuración general guardada correctamente.");
+    this.toast.success('Configuración guardada correctamente');
   }
 
   openPrinterModal(printer?: any) {
@@ -510,7 +707,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   savePrinter() {
     if (!this.editingPrinter.name || !this.editingPrinter.ip) {
-      return alert("El nombre y la IP son obligatorios.");
+      this.toast.warning('El nombre y la IP son obligatorios'); return;
     }
 
     if (!this.branchSettings.printers) this.branchSettings.printers = [];
@@ -524,21 +721,23 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
     this.adminService.saveBranchSettings(this.branchId, this.branchSettings);
     this.showPrinterModal = false;
+    this.toast.success('Impresora guardada correctamente');
   }
 
   deletePrinter(id: string) {
     if (confirm("¿Estás seguro de eliminar esta impresora?")) {
       this.branchSettings.printers = this.branchSettings.printers.filter((p: any) => p.id !== id);
       this.adminService.saveBranchSettings(this.branchId, this.branchSettings);
+      this.toast.success('Impresora eliminada');
     }
   }
 
   togglePrintServer() {
     localStorage.setItem('isPrintServer', this.isLocalPrintServer.toString());
     if (this.isLocalPrintServer) {
-      alert("⚠️ Has activado esta PC como el Servidor Maestro. Por favor, reinicia el sistema para aplicar.");
+      this.toast.warning('PC activada como Servidor Maestro — reinicia el sistema para aplicar');
     } else {
-      alert("Servidor desactivado en este equipo.");
+      this.toast.info('Servidor de impresión desactivado en este equipo');
     }
   }
 
@@ -551,14 +750,14 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       const totalOps = await this.deliflashService.sincronizarMenuConWeb(this.branchId);
 
       if (totalOps > 0) {
-        alert(`✅ ¡Sincronización Exitosa! ${totalOps} elementos listos en DeliFlash.`);
+        this.toast.success(`Sincronización exitosa — ${totalOps} elementos listos en DeliFlash`);
       } else {
-        alert("⚠️ No se encontraron datos en esta sede para subir.");
+        this.toast.warning('No se encontraron datos en esta sede para sincronizar');
       }
 
     } catch (error: any) {
       console.error("Error al sincronizar con DeliFlash:", error);
-      alert("❌ Error: " + error.message);
+      this.toast.error('Error al sincronizar: ' + error.message);
     } finally {
       this.isSyncing = false;
     }

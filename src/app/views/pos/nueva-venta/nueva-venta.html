@@ -6,7 +6,7 @@
           <div class="tabs-container">
             <button [class.active]="currentTab === 'active'" (click)="setTab('active')">🔥 En Curso</button>
             
-            <button *ngIf="deliFlashEnabled" [class.active]="currentTab === 'deliflash'" (click)="setTab('deliflash')" style="background-color: #8d8c8c00; color: white;">🛵 DeliFlash</button>
+            <button *ngIf="deliFlashEnabled" [class.active]="currentTab === 'deliflash'" (click)="setTab('deliflash')" style="background-color: #8d8c8c00; color: rgb(223, 62, 51);">🛵 DeliFlash</button>
             
             <button [class.active]="currentTab === 'history'" (click)="setTab('history')">✅ Historial</button>
           </div>
@@ -186,7 +186,11 @@
             </div>
             
             <div class="products-grid" *ngIf="selectedCategory">
-              <div class="product-card" *ngFor="let product of products$ | async" (click)="onProductClick(product)">
+              <div class="product-card"
+                   *ngFor="let product of products$ | async"
+                   [class.stock-out]="getProductStockStatus(product) === 'out'"
+                   (click)="onProductClick(product)">
+                <span class="stock-alert-badge" *ngIf="getProductStockStatus(product) === 'out'" title="Posible falta de ingredientes">⚠️</span>
                 <h4>{{ product.name }}</h4>
                 <p class="price">S/ {{ product.price }}</p>
               </div>

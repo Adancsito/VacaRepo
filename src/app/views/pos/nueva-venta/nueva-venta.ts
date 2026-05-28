@@ -7,8 +7,10 @@ import { OrderService } from '../../../services/order';
 import { PrintService } from '../../../services/print';
 import { CashRegisterService } from '../../../services/cash-register';
 import { AdminService } from '../../../services/admin';
-import { DataStoreService } from '../../../services/data-store.service'; 
-import { DeliflashService } from '../../../services/deliflash.service'; // 🔥 IMPORTAMOS EL PUENTE WEB
+import { DataStoreService } from '../../../services/data-store.service';
+import { DeliflashService } from '../../../services/deliflash.service';
+import { InventoryService } from '../../../services/inventory.service';
+import { ToastService } from '../../../services/toast.service';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Firestore, collection, query, where, getDocs, doc, updateDoc } from '@angular/fire/firestore';
@@ -28,9 +30,11 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   private orderService = inject(OrderService);
   private printService = inject(PrintService);
   private cashRegisterService = inject(CashRegisterService);
-  private adminService = inject(AdminService);
-  private dataStore = inject(DataStoreService); 
-  private deliflashService = inject(DeliflashService); // 🔥 INYECTAMOS EL SERVICIO
+  private adminService      = inject(AdminService);
+  private dataStore         = inject(DataStoreService);
+  private deliflashService  = inject(DeliflashService);
+  private inventoryService  = inject(InventoryService);
+  private toast             = inject(ToastService);
 
   branchId = this.authService.getBranchId();
   activeShift: any = null;
@@ -85,6 +89,13 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
 
   editingCartItemIndex: number | null = null;
 
+  // Mapa de stock de ingredientes para el bloqueo suave en tarjetas de producto
+  private ingredientStockMap = new Map<string, number>();
+
+  getProductStockStatus(product: any): 'ok' | 'warning' | 'out' {
+    return this.inventoryService.getProductStockStatus(product, this.ingredientStockMap);
+  }
+
   deliFlashEnabled = false;
   isDeliFlashPayment = false;
   deliFlashComment = '';
@@ -94,6 +105,9 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
 
     await this.cargarExtrasDirectamente();
     await this.verificarTurnoDeEmergencia();
+    this.inventoryService.getStockMap(this.branchId)
+      .then(m => this.ingredientStockMap = m)
+      .catch(() => {});
 
     const settings: any = await this.adminService.getBranchSettings(this.branchId);
     if (settings) {
@@ -180,15 +194,13 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     
     this.isProcessing = true;
     try {
-      // 🔥 EL SERVICIO SE ENCARGA DE ACTUALIZAR LOCAL Y NUBE
       await this.deliflashService.confirmarPedidoWeb(order.id, order.id_externo);
-
       await this.printService.printKitchen(order);
-      
+      this.toast.success('Pedido DeliFlash aceptado y enviado a cocina');
       this.closeOrderFocus();
     } catch (e) {
       console.error(e);
-      alert("Error al confirmar pedido DeliFlash.");
+      this.toast.error('Error al confirmar pedido DeliFlash');
     } finally {
       this.isProcessing = false;
     }
@@ -200,9 +212,10 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     try {
       const orderRef = doc(this.firestore, `orders/${order.id}`);
       await updateDoc(orderRef, { kitchenNote: this.deliFlashComment.trim() });
+      this.toast.success('Nota de cocina guardada');
       this.closeOrderFocus();
     } catch (e) {
-      alert("Error al guardar el comentario.");
+      this.toast.error('Error al guardar el comentario');
     } finally {
       this.isProcessing = false;
     }
@@ -214,10 +227,11 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     this.isProcessing = true;
     try {
       await this.deliflashService.marcarListoParaMotorizado(order.id_externo);
+      this.toast.success('Motorizado notificado — pedido listo');
       this.closeOrderFocus();
     } catch (e) {
       console.error(e);
-      alert("Error al notificar al motorizado.");
+      this.toast.error('Error al notificar al motorizado');
     } finally {
       this.isProcessing = false;
     }
@@ -227,19 +241,18 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     if (this.isProcessing) return;
     const motivo = prompt("Motivo del rechazo (obligatorio — se mostrará al cliente):");
     if (motivo === null || !motivo.trim()) {
-      alert("Debes escribir un motivo para rechazar el pedido.");
+      this.toast.warning('Debes escribir un motivo para rechazar el pedido');
       return;
     }
     
     this.isProcessing = true;
     try {
-      // 🔥 EL SERVICIO SE ENCARGA DE CANCELAR LOCAL Y NUBE
       await this.deliflashService.rechazarPedidoWeb(order.id, order.id_externo, motivo);
-      
+      this.toast.info('Pedido rechazado — cliente notificado');
       this.closeOrderFocus();
     } catch (e) {
       console.error(e);
-      alert("Error al rechazar pedido DeliFlash.");
+      this.toast.error('Error al rechazar el pedido');
     } finally {
       this.isProcessing = false;
     }
@@ -331,7 +344,7 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
 
   editCartItem(item: any, index: number) {
     if (!item.originalProduct) {
-      alert("Este producto es antiguo y no se puede editar. Bórralo y agrégalo de nuevo.");
+      this.toast.warning('Producto antiguo — elimínalo y agrégalo de nuevo para editar');
       return;
     }
     this.selectedProduct = JSON.parse(JSON.stringify(item.originalProduct));
@@ -373,7 +386,7 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     const maxFlavors = this.selectedProduct.flavorCount || 0;
     const idx = this.modalSelectedFlavors.findIndex(f => f.id === flavor.id);
     if (idx > -1) this.modalSelectedFlavors.splice(idx, 1);
-    else { if (this.modalSelectedFlavors.length < maxFlavors) this.modalSelectedFlavors.push(flavor); else alert(`Máximo ${maxFlavors} sabores.`); }
+    else { if (this.modalSelectedFlavors.length < maxFlavors) this.modalSelectedFlavors.push(flavor); else this.toast.warning(`Máximo ${maxFlavors} sabores permitidos`); }
   }
 
   toggleAddon(addon: any) { const idx = this.modalSelectedAddons.findIndex(a => a.id === addon.id); if (idx > -1) this.modalSelectedAddons.splice(idx, 1); else this.modalSelectedAddons.push(addon); }
@@ -382,9 +395,9 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   isAddonSelected(addon: any): boolean { return this.modalSelectedAddons.some(a => a.id === addon.id); }
 
   confirmAddToCart() {
-    if (this.selectedProduct.variations?.length > 0 && !this.modalSelectedVariationOption) { alert("Selecciona una opción."); return; }
+    if (this.selectedProduct.variations?.length > 0 && !this.modalSelectedVariationOption) { this.toast.warning('Selecciona una opción antes de continuar'); return; }
     const reqFlavors = this.selectedProduct.flavorCount || 0;
-    if (reqFlavors > 0 && this.modalSelectedFlavors.length !== reqFlavors) { alert(`Elige exactamente ${reqFlavors} sabores.`); return; }
+    if (reqFlavors > 0 && this.modalSelectedFlavors.length !== reqFlavors) { this.toast.warning(`Elige exactamente ${reqFlavors} sabores`); return; }
 
     let extraPrice = this.modalSelectedVariationOption?.price ? Number(this.modalSelectedVariationOption.price) : 0;
     this.modalSelectedFlavors.forEach(f => extraPrice += Number(f.price || 0));
@@ -457,16 +470,19 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
       this.isProcessing = true;
       try {
         await this.orderService.deleteOrder(this.editingOrderId, this.authService.getCurrentWaiterName());
+        this.toast.info('Comanda eliminada');
         this.closeNewOrder();
-      } catch (e) { alert("Error al eliminar."); } finally { this.isProcessing = false; }
+      } catch (e) {
+        this.toast.error('Error al eliminar la comanda');
+      } finally { this.isProcessing = false; }
     }
   }
 
   async enviarComanda() {
     if (this.isProcessing) return;
-    if (this.cart.length === 0) { alert("Carrito vacío."); return; }
-    if (this.orderType === 'Mesa' && !this.tableNumber) { alert("Falta Mesa."); return; }
-    if (this.orderType !== 'Mesa' && !this.clientName.trim()) { alert("Falta Cliente."); return; }
+    if (this.cart.length === 0) { this.toast.warning('El carrito está vacío'); return; }
+    if (this.orderType === 'Mesa' && !this.tableNumber) { this.toast.warning('Selecciona un número de mesa'); return; }
+    if (this.orderType !== 'Mesa' && !this.clientName.trim()) { this.toast.warning('Ingresa el nombre del cliente'); return; }
 
     this.isProcessing = true;
     const waiter = this.authService.getCurrentWaiterName() || 'Desconocido';
@@ -488,12 +504,12 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
       }
 
       await this.printService.printKitchen(orderData);
-
+      this.toast.success(this.editingOrderId ? 'Comanda actualizada' : 'Pedido registrado — comanda enviada a cocina');
       this.closeNewOrder();
-    } catch (e) { 
-      alert("Error al procesar."); 
-    } finally { 
-      this.isProcessing = false; 
+    } catch (e) {
+      this.toast.error('Error al procesar el pedido');
+    } finally {
+      this.isProcessing = false;
     }
   }
 
@@ -504,13 +520,28 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     if (!this.selectedOrderToPay || this.isProcessing) return;
     this.isProcessing = true;
     try {
-      await this.orderService.payOrder(this.selectedOrderToPay.id, method, this.paymentClientName);
-      await this.printService.printOrder(this.selectedOrderToPay, false);
+      const order  = this.selectedOrderToPay;
+      const waiter = this.authService.getCurrentWaiterName() || 'Cajero';
+
+      await this.orderService.payOrder(order.id, method, this.paymentClientName);
+      await this.printService.printOrder(order, false);
+      this.toast.success(`Pedido cobrado — ticket impreso (${method})`);
+
+      // Descontar ingredientes de productos con escandallo (fuego y olvida — no bloquea el cobro)
+      const orderItemsForInventory = (order.items || []).map((item: any) => ({
+        product: item.originalProduct ?? item,
+        qty:     item.qty ?? item.quantity ?? 1
+      }));
+      this.inventoryService
+        .deductIngredientsByOrder(this.branchId, orderItemsForInventory, order.id, waiter)
+        .then(() => this.inventoryService.getStockMap(this.branchId).then(m => this.ingredientStockMap = m))
+        .catch(err => console.warn('Inventory deduction failed (non-blocking):', err));
+
       this.closePaymentModal();
-    } catch (e) { 
-      alert("Error al cobrar."); 
-    } finally { 
-      this.isProcessing = false; 
+    } catch (e) {
+      this.toast.error('Error al cobrar el pedido');
+    } finally {
+      this.isProcessing = false;
     }
   }
 
@@ -520,10 +551,11 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     try {
       await this.printService.printOrder(order, true);
       await this.orderService.forceReprint(order.id, 'precuenta');
-    } catch (e) { 
-      alert("Error al imprimir."); 
-    } finally { 
-      this.isProcessing = false; 
+      this.toast.info('Pre-cuenta impresa');
+    } catch (e) {
+      this.toast.error('Error al imprimir la pre-cuenta');
+    } finally {
+      this.isProcessing = false;
     }
   }
 
@@ -533,10 +565,11 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     try {
       await this.printService.printKitchen(order);
       await this.orderService.forceReprint(order.id, 'cocina');
-    } catch (e) { 
-      alert("Error."); 
-    } finally { 
-      this.isProcessing = false; 
+      this.toast.info('Comanda de cocina reimpresa');
+    } catch (e) {
+      this.toast.error('Error al reimprimir la comanda');
+    } finally {
+      this.isProcessing = false;
     }
   }
 
@@ -546,27 +579,29 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     try {
       await this.printService.printOrder(order, false);
       await this.orderService.forceReprint(order.id, 'boleta');
-    } catch (e) { 
-      alert("Error."); 
-    } finally { 
-      this.isProcessing = false; 
+      this.toast.info('Ticket reimpreso');
+    } catch (e) {
+      this.toast.error('Error al reimprimir el ticket');
+    } finally {
+      this.isProcessing = false;
     }
   }
 
   async editPaidOrder(order: any) {
-    if (!this.isAdmin) { alert("Sin permisos."); return; }
+    if (!this.isAdmin) { this.toast.warning('Sin permisos de administrador'); return; }
     if (confirm("⚠️ ¿Reabrir comanda cobrada? El pago se eliminará.")) {
       this.isProcessing = true;
       try {
         const orderRef = doc(this.firestore, `orders/${order.id}`);
         await updateDoc(orderRef, { status: 'open', paymentMethod: null, closedAt: null });
+        this.toast.warning('Comanda reabierta — pago eliminado');
         this.closeOrderFocus();
         this.editOrder(order);
         this.setTab('active');
-      } catch (e) { 
-        alert("Error al reabrir."); 
-      } finally { 
-        this.isProcessing = false; 
+      } catch (e) {
+        this.toast.error('Error al reabrir la comanda');
+      } finally {
+        this.isProcessing = false;
       }
     }
   }

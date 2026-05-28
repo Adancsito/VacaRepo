@@ -5,6 +5,7 @@ import { CashRegisterService } from '../../services/cash-register';
 import { AuthService } from '../../services/auth';
 import { OrderService } from '../../services/order';
 import { PrintService } from '../../services/print';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-turnos',
@@ -18,6 +19,7 @@ export class TurnosComponent implements OnInit {
   private authService = inject(AuthService);
   private orderService = inject(OrderService);
   private printService = inject(PrintService);
+  private toast = inject(ToastService);
 
   branchId = this.authService.getBranchId();
   waiterName = this.authService.getCurrentWaiterName();
@@ -71,16 +73,17 @@ export class TurnosComponent implements OnInit {
 
   async openShift() {
     if (this.startingCash < 0) {
-      alert("El monto base no puede ser negativo.");
+      this.toast.warning('El monto base no puede ser negativo');
       return;
     }
     this.isLoading = true;
     try {
       await this.cashService.openShift(this.branchId, this.waiterName, this.startingCash);
       await this.loadActiveShift();
+      this.toast.success('Caja abierta — turno iniciado');
     } catch (error) {
       console.error("Error al abrir turno:", error);
-      alert("Hubo un error al abrir la caja.");
+      this.toast.error('Hubo un error al abrir la caja');
       this.isLoading = false;
     }
   }
@@ -99,11 +102,11 @@ export class TurnosComponent implements OnInit {
 
   saveMovement() {
     if (!this.movementAmount || this.movementAmount <= 0) {
-      alert('Ingresa un monto válido mayor a 0.');
+      this.toast.warning('Ingresa un monto válido mayor a 0');
       return;
     }
     if (!this.movementReason || this.movementReason.trim() === '') {
-      alert('Debes ingresar un motivo o descripción para este movimiento.');
+      this.toast.warning('Debes ingresar un motivo para este movimiento');
       return;
     }
 
@@ -205,11 +208,11 @@ export class TurnosComponent implements OnInit {
   // 🛠️ CIERRE DE TURNO MODIFICADO PARA GUARDAR LA NUEVA DATA
   async closeShift() {
     if (this.actualCash < 0 || this.actualCash === null || this.actualCash === undefined) {
-      alert("Por favor ingresa cuánto dinero físico tienes en gaveta.");
+      this.toast.warning('Ingresa cuánto dinero físico tienes en gaveta');
       return;
     }
 
-    if (confirm('🚨 ¿Estás seguro de cerrar el turno y hacer el arqueo? La caja quedará bloqueada hasta el siguiente turno.')) {
+    if (confirm('¿Estás seguro de cerrar el turno y hacer el arqueo? La caja quedará bloqueada hasta el siguiente turno.')) {
       this.isLoading = true;
       try {
         const closingData = {
@@ -219,27 +222,26 @@ export class TurnosComponent implements OnInit {
           salesEfectivo: this.totalEfectivo,
           salesYape: this.totalYape,
           salesTarjeta: this.totalTarjeta,
-          totalIngresos: this.totalIngresos, // 🔥 Guardar en Firebase
-          totalSalidas: this.totalSalidas,   // 🔥 Guardar en Firebase
-          movements: this.movements,         // 🔥 Guardar en Firebase
+          totalIngresos: this.totalIngresos,
+          totalSalidas: this.totalSalidas,
+          movements: this.movements,
           notes: this.closeNotes,
           closedBy: this.waiterName
         };
 
         await this.cashService.closeShift(this.activeShift.id, closingData);
-        alert('✅ Turno cerrado exitosamente. El arqueo ha sido guardado.');
-        
+        this.toast.success('Turno cerrado — arqueo guardado correctamente');
+
         const finalShiftData = {
           branchId: this.branchId,
           openedBy: this.activeShift.openedBy,
           openedAt: this.activeShift.openedAt,
-          closedAt: new Date(), 
+          closedAt: new Date(),
           startingCash: this.activeShift.startingCash,
           ...closingData
         };
         await this.printService.printShift(finalShiftData, false);
-        
-        // Limpiamos todo el estado
+
         this.activeShift = null;
         this.startingCash = 0;
         this.actualCash = 0;
@@ -248,10 +250,10 @@ export class TurnosComponent implements OnInit {
         this.totalIngresos = 0;
         this.totalSalidas = 0;
         this.showMovementForm = false;
-        
+
       } catch (error) {
         console.error("Error cerrando el turno:", error);
-        alert("Hubo un error al intentar cerrar el turno.");
+        this.toast.error('Hubo un error al intentar cerrar el turno');
       } finally {
         this.isLoading = false;
       }

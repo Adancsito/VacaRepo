@@ -10,7 +10,7 @@
 /* Dashboard Principal */
 .active-orders-dashboard {
     flex: 1;
-    padding: 1.5rem;
+    padding: 0.9rem 1rem;
     overflow-y: auto;
     background: var(--app-bg);
 }
@@ -62,19 +62,19 @@
    ============================================== */
 .ultra-compact-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+    gap: 0.65rem;
 }
 
 .ultra-compact-card {
     background: var(--app-bg-card);
-    border-radius: 12px;
+    border-radius: 10px;
     border: 1px solid var(--app-border);
     box-shadow: var(--shadow-sm);
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
     display: flex;
     flex-direction: column;
-    min-height: 140px;
+    min-height: 118px;
     position: relative;
     overflow: hidden;
 
@@ -450,7 +450,7 @@
     color: white;
     border: none;
     font-size: 2rem;
-    box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
+    box-shadow: 0 4px 15px rgba(147, 51, 234, 0.35);
     cursor: pointer;
     z-index: 10;
     display: flex;
@@ -642,7 +642,7 @@
 
     &:focus {
         border-color: var(--brand-primary);
-        box-shadow: 0 0 0 2px rgba(255, 152, 0, 0.1);
+        box-shadow: 0 0 0 2px rgba(147, 51, 234, 0.12);
     }
 
     option:disabled {
@@ -666,7 +666,7 @@
 
     &:focus {
         border-color: var(--brand-primary);
-        box-shadow: 0 0 0 2px rgba(255, 152, 0, 0.1);
+        box-shadow: 0 0 0 2px rgba(147, 51, 234, 0.12);
     }
 }
 
@@ -829,6 +829,31 @@
                 border-color: var(--brand-primary);
                 box-shadow: var(--shadow-md);
                 transform: translateY(-2px);
+            }
+
+            // Bloqueo suave: ingrediente agotado
+            &.stock-out {
+                border-color: #ef4444;
+                background: rgba(239, 68, 68, 0.04);
+                position: relative;
+
+                &:hover {
+                    border-color: #ef4444;
+                    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+                }
+            }
+
+            .stock-alert-badge {
+                position: absolute;
+                top: 5px;
+                right: 5px;
+                font-size: 0.75rem;
+                background: rgba(239, 68, 68, 0.12);
+                border: 1px solid rgba(239, 68, 68, 0.3);
+                border-radius: 6px;
+                padding: 1px 5px;
+                line-height: 1.4;
+                pointer-events: none;
             }
         }
     }
@@ -1069,7 +1094,7 @@
 
     &:focus {
         border-color: var(--brand-primary);
-        box-shadow: 0 0 0 2px rgba(255, 152, 0, 0.1);
+        box-shadow: 0 0 0 2px rgba(147, 51, 234, 0.12);
     }
 }
 
@@ -1203,7 +1228,7 @@
         width: 60px;
         height: 60px;
         border: 6px solid rgba(255, 255, 255, 0.2);
-        border-top-color: #ff9800;
+        border-top-color: var(--brand-primary);
         border-radius: 50%;
         animation: spin 1s linear infinite;
     }

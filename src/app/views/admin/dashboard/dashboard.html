@@ -256,6 +256,234 @@
             </div>
         </ng-container>
 
+        <!-- ═══════════════════════════════════════════════════ -->
+        <!-- TAB: INVENTARIO                                     -->
+        <!-- ═══════════════════════════════════════════════════ -->
+        <ng-container *ngIf="activeTab === 'inventario'">
+            <div class="header-actions">
+                <h2>Inventario de Ingredientes</h2>
+                <div class="filters" style="gap:10px;">
+                    <input type="text" [(ngModel)]="ingredientSearchQuery" placeholder="Buscar ingrediente...">
+                    <button class="btn-main" (click)="openIngredientModal()">+ Nuevo Ingrediente</button>
+                </div>
+            </div>
+
+            <!-- SEMÁFORO -->
+            <div class="semaphore-row">
+                <div class="semaphore-card green" [class.active]="semaphoreFilter === 'green'" (click)="semaphoreFilter = semaphoreFilter === 'green' ? 'all' : 'green'">
+                    <span class="sem-count">{{ semaphore.green.length }}</span>
+                    <span class="sem-label">🟢 Stock Sano</span>
+                </div>
+                <div class="semaphore-card yellow" [class.active]="semaphoreFilter === 'yellow'" (click)="semaphoreFilter = semaphoreFilter === 'yellow' ? 'all' : 'yellow'">
+                    <span class="sem-count">{{ semaphore.yellow.length }}</span>
+                    <span class="sem-label">🟡 Punto de Pedido</span>
+                </div>
+                <div class="semaphore-card red" [class.active]="semaphoreFilter === 'red'" (click)="semaphoreFilter = semaphoreFilter === 'red' ? 'all' : 'red'">
+                    <span class="sem-count">{{ semaphore.red.length }}</span>
+                    <span class="sem-label">🔴 Crítico / Agotado</span>
+                </div>
+            </div>
+
+            <div *ngIf="isLoadingIngredients" class="loading-state">Cargando ingredientes...</div>
+
+            <!-- TABLA DE INGREDIENTES -->
+            <div class="table-responsive" *ngIf="!isLoadingIngredients">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:36px;"></th>
+                            <th>Ingrediente</th>
+                            <th>Stock Actual</th>
+                            <th>Unidad base</th>
+                            <th>Alerta ≤</th>
+                            <th>Crítico ≤</th>
+                            <th style="text-align:right;">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let ing of filteredIngredients">
+                            <td><span class="status-dot" [ngClass]="ing.status"></span></td>
+                            <td>
+                                <strong>{{ ing.name }}</strong>
+                                <small class="text-muted" style="display:block;">
+                                    1 {{ ing.purchaseUnit }} = {{ ing.conversionFactor }} {{ ing.baseUnit }}
+                                    <span *ngIf="ing.supplier"> · {{ ing.supplier }}</span>
+                                </small>
+                            </td>
+                            <td>
+                                <strong [ngClass]="{'text-danger': ing.status === 'red', 'text-warning': ing.status === 'yellow'}">
+                                    {{ ing.stockInPurchaseUnits }} {{ ing.purchaseUnit }}
+                                </strong>
+                                <small class="text-muted" style="display:block;">{{ ing.stock }} {{ ing.baseUnit }}</small>
+                            </td>
+                            <td>{{ ing.baseUnit }}</td>
+                            <td>{{ ing.alertThreshold }} {{ ing.baseUnit }}</td>
+                            <td>{{ ing.criticalThreshold }} {{ ing.baseUnit }}</td>
+                            <td style="text-align:right; white-space:nowrap;">
+                                <button class="btn-edit" title="Editar ingrediente" (click)="openIngredientModal(ing)">✏️</button>
+                                <button class="btn-restock-sm" title="Reponer stock" (click)="openRestockModal(ing)">📦</button>
+                                <button class="btn-merma-sm" title="Registrar merma" (click)="openMermaModal(ing)">⚠️</button>
+                                <button class="btn-delete" title="Eliminar" (click)="deleteIngredient(ing)">🗑️</button>
+                            </td>
+                        </tr>
+                        <tr *ngIf="filteredIngredients.length === 0 && !isLoadingIngredients">
+                            <td colspan="7" style="text-align:center; color:#888; padding:30px;">
+                                No hay ingredientes registrados. Crea uno con el botón de arriba.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </ng-container>
+
+        <!-- MODAL: Nuevo / Editar ingrediente -->
+        <div class="modal-overlay" *ngIf="showIngredientModal">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h3>{{ editingIngredient.id ? 'Editar' : 'Nuevo' }} Ingrediente</h3>
+                    <button class="close-btn" (click)="showIngredientModal = false">X</button>
+                </div>
+                <div class="modal-body custom-scrollbar">
+                    <div class="input-group">
+                        <label>Nombre *</label>
+                        <input type="text" [(ngModel)]="editingIngredient.name" placeholder="Ej: Pollo marinado">
+                    </div>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Unidad de compra</label>
+                            <select [(ngModel)]="editingIngredient.purchaseUnit">
+                                <option value="kg">Kilogramo (kg)</option>
+                                <option value="L">Litro (L)</option>
+                                <option value="caja">Caja</option>
+                                <option value="unidad">Unidad</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Unidad base (interna)</label>
+                            <select [(ngModel)]="editingIngredient.baseUnit">
+                                <option value="g">Gramo (g)</option>
+                                <option value="ml">Mililitro (ml)</option>
+                                <option value="unidad">Unidad</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Factor de conversión *</label>
+                        <input type="number" [(ngModel)]="editingIngredient.conversionFactor" min="1">
+                        <small class="text-muted">¿Cuántas {{ editingIngredient.baseUnit }} hay en 1 {{ editingIngredient.purchaseUnit }}? Ej: 1 kg = 1000 g → factor 1000</small>
+                    </div>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Stock inicial ({{ editingIngredient.baseUnit }})</label>
+                            <input type="number" [(ngModel)]="editingIngredient.stock" min="0" [disabled]="!!editingIngredient.id">
+                            <small class="text-muted" *ngIf="editingIngredient.id">Usa "Reponer" para agregar stock.</small>
+                        </div>
+                        <div class="input-group">
+                            <label>Costo / {{ editingIngredient.baseUnit }} (S/)</label>
+                            <input type="number" [(ngModel)]="editingIngredient.costPerBaseUnit" min="0" step="0.001">
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Umbral ALERTA 🟡 ({{ editingIngredient.baseUnit }})</label>
+                            <input type="number" [(ngModel)]="editingIngredient.alertThreshold" min="0">
+                            <small class="text-muted">Por debajo → color amarillo</small>
+                        </div>
+                        <div class="input-group">
+                            <label>Umbral CRÍTICO 🔴 ({{ editingIngredient.baseUnit }})</label>
+                            <input type="number" [(ngModel)]="editingIngredient.criticalThreshold" min="0">
+                            <small class="text-muted">Por debajo → color rojo</small>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Proveedor (Opcional)</label>
+                        <input type="text" [(ngModel)]="editingIngredient.supplier" placeholder="Ej: Avícola Los Andes">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-cancel" (click)="showIngredientModal = false">Cancelar</button>
+                    <button class="btn-confirm" (click)="saveIngredient()" [disabled]="isSavingIngredient">
+                        {{ isSavingIngredient ? 'Guardando...' : 'Guardar' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: Reponer stock -->
+        <div class="modal-overlay" *ngIf="showRestockModal && restockTarget">
+            <div class="modal-box" style="max-width:380px;">
+                <div class="modal-header">
+                    <h3>📦 Reponer Stock</h3>
+                    <button class="close-btn" (click)="showRestockModal = false">X</button>
+                </div>
+                <div class="modal-body">
+                    <p class="restock-ingredient-name">{{ restockTarget.name }}</p>
+                    <p class="text-muted" style="font-size:0.85rem; margin-top:-8px;">
+                        Stock actual: <strong>{{ restockTarget.stockInPurchaseUnits }} {{ restockTarget.purchaseUnit }}</strong>
+                        ({{ restockTarget.stock }} {{ restockTarget.baseUnit }})
+                    </p>
+                    <div class="input-group">
+                        <label>Cantidad recibida (en {{ restockTarget.purchaseUnit }})</label>
+                        <input type="number" [(ngModel)]="restockQty" min="0.01" step="0.5" placeholder="Ej: 5">
+                    </div>
+                    <div class="restock-preview" *ngIf="restockQty > 0">
+                        <span>Se agregarán</span>
+                        <strong>{{ restockPreview }} {{ restockTarget.baseUnit }}</strong>
+                        <span>al stock</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-cancel" (click)="showRestockModal = false">Cancelar</button>
+                    <button class="btn-confirm" (click)="confirmRestock()" [disabled]="isRestocking || restockQty <= 0">
+                        {{ isRestocking ? 'Reponiendo...' : '✅ Confirmar Reposición' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: Registrar merma -->
+        <div class="modal-overlay" *ngIf="showMermaModal && mermaTarget">
+            <div class="modal-box" style="max-width:400px;">
+                <div class="modal-header">
+                    <h3>⚠️ Registrar Merma / Pérdida</h3>
+                    <button class="close-btn" (click)="showMermaModal = false">X</button>
+                </div>
+                <div class="modal-body">
+                    <p class="restock-ingredient-name">{{ mermaTarget.name }}</p>
+                    <p class="text-muted" style="font-size:0.85rem; margin-top:-8px;">
+                        Stock disponible: <strong>{{ mermaTarget.stock }} {{ mermaTarget.baseUnit }}</strong>
+                    </p>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Cantidad perdida ({{ mermaTarget.baseUnit }})</label>
+                            <input type="number" [(ngModel)]="mermaQty" min="0.01" step="1" placeholder="Ej: 200">
+                        </div>
+                        <div class="input-group">
+                            <label>Motivo</label>
+                            <select [(ngModel)]="mermaReason">
+                                <option value="quemado">🔥 Quemado</option>
+                                <option value="vencido">📅 Vencido</option>
+                                <option value="caido_roto">💥 Caído / Roto</option>
+                                <option value="robo">🚨 Robo / Pérdida</option>
+                                <option value="ajuste">📋 Ajuste de inventario</option>
+                                <option value="otro">📝 Otro</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Notas adicionales (Opcional)</label>
+                        <input type="text" [(ngModel)]="mermaNote" placeholder="Ej: Se cayó el recipiente en cocina">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-cancel" (click)="showMermaModal = false">Cancelar</button>
+                    <button class="btn-confirm" style="background:#ef4444;" (click)="confirmMerma()" [disabled]="isRegisteringMerma || mermaQty <= 0">
+                        {{ isRegisteringMerma ? 'Registrando...' : '⚠️ Registrar Pérdida' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <ng-container *ngIf="activeTab === 'settings'">
             <div class="header-actions">
                 <h2>Configuración de la Sede</h2>
@@ -359,6 +587,7 @@
             </div>
         </ng-container>
 
+        <footer class="dash-footer">DELIPOS™&nbsp;&nbsp;·&nbsp;&nbsp;© 2026 Zero Tecnologyes</footer>
     </main>
 
     <div class="modal-overlay" *ngIf="showCategoryModal">
@@ -395,6 +624,55 @@
                 </div>
                 <div class="input-group"><label>Cantidad de Sabores a Elegir</label><input type="number"
                         [(ngModel)]="editingProduct.flavorCount"><small>Si es un helado de 2 bolas, pon "2".</small>
+                </div>
+
+                <!-- MODO DE STOCK -->
+                <div class="input-group">
+                    <label>Modo de Stock</label>
+                    <select [(ngModel)]="editingProduct.stockMode">
+                        <option value="unlimited">♾️ Ilimitado (sin control de inventario)</option>
+                        <option value="recipe">🧪 Por Receta (descuenta ingredientes al vender)</option>
+                        <option value="fixed">📦 Stock Fijo (unidades independientes)</option>
+                    </select>
+                </div>
+
+                <!-- STOCK FIJO -->
+                <div class="input-group" *ngIf="editingProduct.stockMode === 'fixed'">
+                    <label>Unidades en stock</label>
+                    <input type="number" [(ngModel)]="editingProduct.fixedStock" min="0">
+                </div>
+
+                <!-- RECIPE BUILDER -->
+                <div class="recipe-section" *ngIf="editingProduct.stockMode === 'recipe'">
+                    <div class="section-header">
+                        <h4>🧪 Escandallo (Receta)</h4>
+                    </div>
+
+                    <!-- Ingredientes ya agregados -->
+                    <div class="recipe-items-list" *ngIf="editingProduct.recipe?.length > 0">
+                        <div class="recipe-item-row" *ngFor="let ri of editingProduct.recipe; let i = index">
+                            <span class="ri-name">{{ ri.ingredientName }}</span>
+                            <span class="ri-qty">{{ ri.quantity }} {{ ri.unit }}</span>
+                            <button class="btn-delete-sm" (click)="removeRecipeItem(i)">×</button>
+                        </div>
+                    </div>
+                    <p class="text-muted" style="font-size:0.8rem; margin:6px 0;" *ngIf="!editingProduct.recipe?.length">
+                        Sin ingredientes aún. Agrega los componentes de este producto.
+                    </p>
+
+                    <!-- Añadir ingrediente a la receta -->
+                    <div class="recipe-add-row">
+                        <select [(ngModel)]="recipeIngredientId" style="flex:2;">
+                            <option value="">-- Seleccionar ingrediente --</option>
+                            <option *ngFor="let ing of ingredients" [value]="ing.id">
+                                {{ ing.name }} ({{ ing.baseUnit }})
+                            </option>
+                        </select>
+                        <input type="number" [(ngModel)]="recipeIngredientQty" min="0.01" step="1"
+                               [placeholder]="selectedIngredientForRecipe ? 'Cant. en ' + selectedIngredientForRecipe.baseUnit : 'Cantidad'"
+                               style="flex:1; min-width:80px;">
+                        <button class="btn-outline" (click)="addRecipeItem()">+ Agregar</button>
+                    </div>
                 </div>
                 <div class="variations-section">
                     <div class="section-header">
@@ -467,19 +745,27 @@
             <div class="modal-body">
                 <div class="input-group">
                     <label>Nombre <small class="text-muted">(2–50 letras)</small></label>
-                    <input type="text" [(ngModel)]="editingStaff.name" maxlength="50">
+                    <input type="text" [(ngModel)]="editingStaff.name" maxlength="50"
+                           (input)="validateStaffField('name')">
+                    <small class="field-error" *ngIf="staffErrors.name">{{ staffErrors.name }}</small>
                 </div>
                 <div class="input-group">
                     <label>Apellido <small class="text-muted">(2–50 letras)</small></label>
-                    <input type="text" [(ngModel)]="editingStaff.lastName"  maxlength="50">
+                    <input type="text" [(ngModel)]="editingStaff.lastName" maxlength="50"
+                           (input)="validateStaffField('lastName')">
+                    <small class="field-error" *ngIf="staffErrors.lastName">{{ staffErrors.lastName }}</small>
                 </div>
                 <div class="input-group">
-                    <label>DNI <small class="text-muted">(8 dígitos)</small></label>
-                    <input type="text" [(ngModel)]="editingStaff.dni"  maxlength="8">
+                    <label>DNI <small class="text-muted">(exactamente 8 dígitos)</small></label>
+                    <input type="text" [(ngModel)]="editingStaff.dni"
+                           (input)="validateStaffField('dni')">
+                    <small class="field-error" *ngIf="staffErrors.dni">{{ staffErrors.dni }}</small>
                 </div>
                 <div class="input-group">
                     <label>PIN <small class="text-muted">(4–8 dígitos)</small></label>
-                    <input type="text" [(ngModel)]="editingStaff.pass"  maxlength="8">
+                    <input type="text" [(ngModel)]="editingStaff.pass"
+                           (input)="validateStaffField('pass')">
+                    <small class="field-error" *ngIf="staffErrors.pass">{{ staffErrors.pass }}</small>
                 </div>
                 <div class="input-group"><label>Rol</label><select [(ngModel)]="editingStaff.role">
                         <option value="" disabled>-- Selecciona un rol --</option>

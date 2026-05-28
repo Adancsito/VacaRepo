@@ -29,7 +29,7 @@ export const authGuard: CanActivateFn = () => {
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   {
-    path: '3c3b9a4a3a5c0d7e60f2f3a5f0a1c5e4f6f5b6d3c8e4e6a5f2c3b4a5d6e7f8', // Pon el nombre extraño que quieras
+    path: '3c3b9a4a3a5c0d7e60f2f3a5f0a1c5e4f6f5b6d3c8e4e6a5f2c3b4a5d6e7f8', 
     component: DevMaestroComponent
   },
     {
