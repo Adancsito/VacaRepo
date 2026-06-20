@@ -6,8 +6,8 @@ import { AuthService } from './auth'; // Asegúrate de tener este import para sa
   providedIn: 'root'
 })
 export class AdminService {
-  private firestore = inject(Firestore);
-  private authService = inject(AuthService); // Inyectamos para saber el usuario activo
+  private readonly firestore = inject(Firestore);
+  private readonly authService = inject(AuthService); // Inyectamos para saber el usuario activo
 
   // ==========================================
   // FUNCIÓN MAESTRA DE AUDITORÍA (NUEVO)

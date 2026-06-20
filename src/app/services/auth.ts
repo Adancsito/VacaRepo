@@ -6,8 +6,8 @@ import { Router } from '@angular/router';
   providedIn: 'root'
 })
 export class AuthService {
-  private firestore = inject(Firestore);
-  private router = inject(Router);
+  private readonly firestore = inject(Firestore);
+  private readonly router = inject(Router);
 
   constructor() { }
 

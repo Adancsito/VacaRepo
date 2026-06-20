@@ -11,14 +11,7 @@ export const environment = {
   // 🔥 Llaves de Firebase 
   firebase: {
 
-      apiKey: "AIzaSyBn59rYG2UK9k-OrJLBayFSkfo5ZYnn5kw",
-  authDomain: "boka2-5eba0.firebaseapp.com",
-  projectId: "boka2-5eba0",
-  storageBucket: "boka2-5eba0.firebasestorage.app",
-  messagingSenderId: "620946859154",
-  appId: "1:620946859154:web:9fbef675a1bbb58d85724b",
-  measurementId: "G-3P9PJ2LKPV"
-    /*
+   
 
     apiKey: "AIzaSyDN46MlSMvkS3kNiHuzkaI_KveF6C_qteA",
     authDomain: "calidadtestpos.firebaseapp.com",
@@ -26,7 +19,7 @@ export const environment = {
     storageBucket: "calidadtestpos.firebasestorage.app",
     messagingSenderId: "125916008687",
     appId: "1:125916008687:web:fbae0f82e1fa43faa84b1a",
-    measurementId: "G-SXFEPFP48B"*/
+    measurementId: "G-SXFEPFP48B"
   },
   deliFlashFirebase: {
     apiKey: "AIzaSyAD8tqiBuRWiswui20OWfIvZ8TxDE-MhPg",

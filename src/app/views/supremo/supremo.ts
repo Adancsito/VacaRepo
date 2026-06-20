@@ -13,9 +13,9 @@ import { environment } from '../../environments/environment';
   styleUrl: './supremo.scss'
 })
 export class SupremoComponent implements OnInit {
-  private firestore = inject(Firestore);
-  private authService = inject(AuthService);
-  private router = inject(Router);
+  private readonly firestore = inject(Firestore);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   brandIcon = environment.marca.icono || '👑';
   brandTextHighlight = environment.marca.textoHighlight || 'Supremo';

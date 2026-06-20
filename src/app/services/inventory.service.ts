@@ -11,7 +11,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class InventoryService {
-  private firestore = inject(Firestore);
+  private readonly firestore = inject(Firestore);
 
   // ══════════════════════════════════════════════════════════════
   // INGREDIENTES — CRUD

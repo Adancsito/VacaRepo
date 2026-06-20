@@ -21,13 +21,13 @@ declare var XLSX: any;
   styleUrl: './dashboard.scss'
 })
 export class DashboardComponent implements OnInit, AfterViewInit {
-  private adminService   = inject(AdminService);
-  private authService    = inject(AuthService);
-  private dataStore      = inject(DataStoreService);
-  private deliflashService = inject(DeliflashService);
-  private inventoryService = inject(InventoryService);
-  private toast            = inject(ToastService);
-  private firestore        = inject(Firestore);
+  private readonly adminService   = inject(AdminService);
+  private readonly authService    = inject(AuthService);
+  private readonly dataStore      = inject(DataStoreService);
+  private readonly deliflashService = inject(DeliflashService);
+  private readonly inventoryService = inject(InventoryService);
+  private readonly toast            = inject(ToastService);
+  private readonly firestore        = inject(Firestore);
 
   branchId = this.authService.getBranchId();
   userName = this.authService.getCurrentWaiterName();

@@ -14,8 +14,8 @@ import { environment } from '../../environments/environment';
   styleUrl: './main-layout.scss'
 })
 export class MainLayoutComponent implements OnInit {
-  private authService = inject(AuthService);
-  private router = inject(Router);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
   public themeService = inject(ThemeService);
 
   waiterName = this.authService.getCurrentWaiterName();

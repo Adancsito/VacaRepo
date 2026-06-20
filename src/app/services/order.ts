@@ -7,7 +7,7 @@ import { map } from 'rxjs/operators'; // <-- Asegúrate de importar 'map' arriba
   providedIn: 'root'
 })
 export class OrderService {
-  private firestore = inject(Firestore);
+  private readonly firestore = inject(Firestore);
 
   // Obtener comandas activas ('open') en tiempo real
   getActiveOrders(branchId: string): Observable<any[]> {

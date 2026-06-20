@@ -7,7 +7,7 @@ import { Observable } from 'rxjs';
 })
 export class BranchService {
   // Inyectamos Firestore de la nueva forma en Angular
-  private firestore: Firestore = inject(Firestore);
+  private readonly firestore: Firestore = inject(Firestore);
 
   constructor() { }
 

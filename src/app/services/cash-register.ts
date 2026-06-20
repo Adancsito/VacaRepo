@@ -6,7 +6,7 @@ import { Observable, BehaviorSubject, map } from 'rxjs';
   providedIn: 'root'
 })
 export class CashRegisterService {
-  private firestore = inject(Firestore);
+  private readonly firestore = inject(Firestore);
 
   // Observable para saber en toda la app si hay un turno abierto
   private activeShiftSource = new BehaviorSubject<any>(null);

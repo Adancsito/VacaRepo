@@ -21,8 +21,8 @@ import {
     providedIn: 'root'
 })
 export class DeliflashService {
-    private firestoreLocal = inject(Firestore); // Tu base de datos POS
-    private orderService = inject(OrderService); // Para inyectar comandas locales
+    private readonly firestoreLocal = inject(Firestore); // Tu base de datos POS
+    private readonly orderService = inject(OrderService); // Para inyectar comandas locales
 
     private dbCentral: any;
     private unsubscribeBridge: any = null;

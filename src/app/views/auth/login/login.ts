@@ -13,8 +13,8 @@ import { environment } from '../../../environments/environment'; // 🔥 IMPORTA
   styleUrls: ['./login.scss']
 })
 export class LoginComponent {
-  private authService = inject(AuthService);
-  private router = inject(Router);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   // 🔥 VARIABLES DINÁMICAS DE LA MARCA
   brandIcon = environment.marca.icono;

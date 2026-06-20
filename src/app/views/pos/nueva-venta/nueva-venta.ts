@@ -24,17 +24,17 @@ import { App } from '@capacitor/app';
   styleUrl: './nueva-venta.scss'
 })
 export class NuevaVentaComponent implements OnInit, OnDestroy {
-  private firestore = inject(Firestore);
-  private menuService = inject(MenuService);
-  private authService = inject(AuthService);
-  private orderService = inject(OrderService);
-  private printService = inject(PrintService);
-  private cashRegisterService = inject(CashRegisterService);
-  private adminService      = inject(AdminService);
-  private dataStore         = inject(DataStoreService);
-  private deliflashService  = inject(DeliflashService);
-  private inventoryService  = inject(InventoryService);
-  private toast             = inject(ToastService);
+  private readonly firestore = inject(Firestore);
+  private readonly menuService = inject(MenuService);
+  private readonly authService = inject(AuthService);
+  private readonly orderService = inject(OrderService);
+  private readonly printService = inject(PrintService);
+  private readonly cashRegisterService = inject(CashRegisterService);
+  private readonly adminService      = inject(AdminService);
+  private readonly dataStore         = inject(DataStoreService);
+  private readonly deliflashService  = inject(DeliflashService);
+  private readonly inventoryService  = inject(InventoryService);
+  private readonly toast             = inject(ToastService);
 
   branchId = this.authService.getBranchId();
   activeShift: any = null;

@@ -11,7 +11,7 @@ import { Firestore, collection, getDocs, query, orderBy, limit, deleteDoc, addDo
   styleUrl: './dev-maestro.scss'
 })
 export class DevMaestroComponent implements OnInit {
-  private firestore = inject(Firestore);
+  private readonly firestore = inject(Firestore);
 
   // --- SEGURIDAD ---
   private readonly DEV_KEY = "2010";

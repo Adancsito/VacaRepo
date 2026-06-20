@@ -6,7 +6,7 @@ import { TcpSocket } from 'capacitor-tcp-socket';
   providedIn: 'root'
 })
 export class PrintService {
-  private firestore = inject(Firestore);
+  private readonly firestore = inject(Firestore);
   private MAX_CHARS = 48;
 
   constructor() { }

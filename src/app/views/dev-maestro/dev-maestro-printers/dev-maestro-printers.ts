@@ -11,7 +11,7 @@ import { Firestore, doc, getDoc, setDoc, collection, getDocs } from '@angular/fi
   styleUrls: ['./dev-maestro-printers.scss']
 })
 export class DevMaestroPrintersComponent implements OnInit {
-  private firestore = inject(Firestore);
+  private readonly firestore = inject(Firestore);
 
   sucursales: any[] = [];
   selectedBranchId = '';

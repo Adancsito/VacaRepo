@@ -15,11 +15,11 @@ import { ToastService } from '../../services/toast.service';
   styleUrl: './turnos.scss'
 })
 export class TurnosComponent implements OnInit {
-  private cashService = inject(CashRegisterService);
-  private authService = inject(AuthService);
-  private orderService = inject(OrderService);
-  private printService = inject(PrintService);
-  private toast = inject(ToastService);
+  private readonly cashService = inject(CashRegisterService);
+  private readonly authService = inject(AuthService);
+  private readonly orderService = inject(OrderService);
+  private readonly printService = inject(PrintService);
+  private readonly toast = inject(ToastService);
 
   branchId = this.authService.getBranchId();
   waiterName = this.authService.getCurrentWaiterName();

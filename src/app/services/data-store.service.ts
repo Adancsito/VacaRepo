@@ -6,7 +6,7 @@ import { AdminService } from './admin'; // Asegúrate de que la ruta sea correct
   providedIn: 'root'
 })
 export class DataStoreService {
-  private adminService = inject(AdminService);
+  private readonly adminService = inject(AdminService);
 
   // 🧠 LAS CAJAS FUERTES EN MEMORIA RAM
   private categoriesSubject = new BehaviorSubject<any[]>([]);

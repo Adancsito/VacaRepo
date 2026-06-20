@@ -7,7 +7,7 @@ import { map } from 'rxjs/operators'; // 🔥 IMPORTACIÓN NUEVA PARA EL ORDENAM
   providedIn: 'root'
 })
 export class MenuService {
-  private firestore = inject(Firestore);
+  private readonly firestore = inject(Firestore);
 
   constructor() { }
 
